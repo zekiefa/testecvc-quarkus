@@ -12,13 +12,23 @@ import io.smallrye.config.WithDefault;
 @ConfigMapping(prefix = "booking")
 public interface BookingSettings {
     /**
-     * Taxa aplicada sobre a tarifa base, em <b>basis points</b> (500 = 5,00%;
-     * valor decidido pelo produto e registrado no ADR-004).
+     * Taxa ao hóspede em <b>basis points</b> (0 = sem markup — ADR-005: modelo de
+     * comissão, o hóspede paga a tarifa líquida em paridade com o balcão).
      *
-     * <p>A unidade é decisão fechada (ADR-004) e o <b>valor</b> também: 500 bps de
-     * markup ao hóspede, sobre adulto e criança, fixo para todas as reservas.</p>
+     * <p>A unidade é decisão fechada (ADR-004); o <b>valor</b> é de produto e pode
+     * mudar. Vem de {@code booking.fee-bps} (ambiente: {@code BOOKING_FEE_BPS}).</p>
      */
+    @WithDefault("0")
     int feeBps();
+
+    /**
+     * Comissão paga pelo hotel/agência sobre a tarifa líquida, em <b>basis points</b>
+     * (1200 = 12,00% — ADR-005). Registrada em {@code commission_amount} na reserva.
+     *
+     * <p>Vem de {@code booking.commission-bps} (ambiente: {@code BOOKING_COMMISSION_BPS}).</p>
+     */
+    @WithDefault("1200")
+    int commissionBps();
 
     /**
      * Período máximo de uma estadia, em noites.

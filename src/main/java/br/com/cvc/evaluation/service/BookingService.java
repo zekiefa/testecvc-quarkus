@@ -123,14 +123,15 @@ public class BookingService {
         }
     }
 
-    /** Noite a noite, com a taxa aplicada — mesma regra da reserva. */
+    /** Noite a noite, tarifa líquida sem taxa ao hóspede — mesma regra da reserva. */
     private PricedNights price(final List<QuotedNight> nights, final int adults, final int children) {
         final var priced = new ArrayList<PricedNight>(nights.size());
         var total = BigDecimal.ZERO;
 
         for (final var night : nights) {
-            final var adult = PricingCalculator.nightlyRate(night.adult(), this.settings.feeBps());
-            final var child = PricingCalculator.nightlyRate(night.child(), this.settings.feeBps());
+            // Sem taxa ao hóspede: preço = tarifa líquida do broker (ADR-005).
+            final var adult = night.adult();
+            final var child = night.child();
             priced.add(new PricedNight(night.date().toString(), adult, child));
             total = total.add(PricingCalculator.nightlyTotal(adult, child, adults, children));
         }
@@ -169,8 +170,9 @@ public class BookingService {
         var total = BigDecimal.ZERO;
 
         for (final var night : offer.nights()) {
-            final var adult = PricingCalculator.nightlyRate(night.adult(), this.settings.feeBps());
-            final var child = PricingCalculator.nightlyRate(night.child(), this.settings.feeBps());
+            // Sem taxa ao hóspede: preço = tarifa líquida do broker (ADR-005).
+            final var adult = night.adult();
+            final var child = night.child();
             pricedNights.add(new PricedNight(night.date().toString(), adult, child));
             total = total.add(PricingCalculator.nightlyTotal(adult, child, adults, children));
         }

@@ -101,6 +101,8 @@ public class BookingCreationService {
                         request.children(),
                         this.settings.currency(),
                         priced.totalAmount(),
+                        priced.commissionAmount(),
+                        this.settings.currency(),
                         new ArrayList<>(priced.breakdown()));
 
         // Segura as noites na mesma transação: se o insert falhar, o hold volta atrás.
@@ -135,26 +137,34 @@ public class BookingCreationService {
     }
 
     /**
-     * Aplica a taxa por noite e monta o detalhamento.
+     * Monta o detalhamento com a tarifa líquida (sem taxa ao hóspede) e calcula a comissão
+     * devida ao hotel/agência sobre o total líquido.
      *
-     * <p>Cada noite tem seu próprio preço líquido (o broker publica por data), então a taxa é
-     * aplicada noite a noite e o total é a soma — a invariante do ADR-004 continua valendo:
-     * total == soma do detalhamento.</p>
+     * <p>Cada noite tem seu próprio preço líquido (o broker publica por data). O total ao
+     * hóspede é a soma das noites — invariante do ADR-004. A comissão (ADR-005) é
+     * total × commission-bps / 10.000, arredondada uma vez no fim.</p>
      */
     private PricedBooking price(final List<QuotedNight> nights, final CreateBookingRequest request) {
         final var breakdown = new ArrayList<NightlyRate>(nights.size());
         var total = BigDecimal.ZERO;
 
         for (final var night : nights) {
-            final var adult = PricingCalculator.nightlyRate(night.adult(), this.settings.feeBps());
-            final var child = PricingCalculator.nightlyRate(night.child(), this.settings.feeBps());
+            // Sem taxa ao hóspede: preço = tarifa líquida do broker (ADR-005).
+            final var adult = night.adult();
+            final var child = night.child();
             breakdown.add(new NightlyRate(night.date().toString(), adult, child));
             total = total.add(PricingCalculator.nightlyTotal(adult, child, request.adults(), request.children()));
         }
 
-        return new PricedBooking(total.setScale(2, RoundingMode.HALF_UP), List.copyOf(breakdown));
+        final var totalRounded = total.setScale(2, RoundingMode.HALF_UP);
+        final var commission = totalRounded
+                        .multiply(BigDecimal.valueOf(this.settings.commissionBps()))
+                        .divide(BigDecimal.valueOf(10_000), RoundingMode.HALF_UP);
+
+        return new PricedBooking(totalRounded, commission, List.copyOf(breakdown));
     }
 
-    private record PricedBooking(BigDecimal totalAmount, List<NightlyRate> breakdown) {
+    private record PricedBooking(BigDecimal totalAmount, BigDecimal commissionAmount,
+                    List<NightlyRate> breakdown) {
     }
 }

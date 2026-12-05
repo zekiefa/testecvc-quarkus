@@ -73,6 +73,14 @@ public class Booking extends PanacheEntityBase {
     @Column(name = "total_amount", nullable = false, precision = 12, scale = 2)
     public BigDecimal totalAmount;
 
+    /** Comissão paga pelo hotel/agência sobre a tarifa líquida (ADR-005). */
+    @Column(name = "commission_amount", precision = 12, scale = 2)
+    public BigDecimal commissionAmount;
+
+    /** Moeda da comissão, ISO-4217 (igual à da reserva). */
+    @Column(name = "commission_currency", length = 3)
+    public String commissionCurrency;
+
     /** Preço congelado por noite; ver {@link NightlyRate}. */
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "nightly_breakdown", nullable = false, columnDefinition = "jsonb")
@@ -101,6 +109,8 @@ public class Booking extends PanacheEntityBase {
                     final int children,
                     final String currency,
                     final BigDecimal totalAmount,
+                    final BigDecimal commissionAmount,
+                    final String commissionCurrency,
                     final List<NightlyRate> nightlyBreakdown) {
 
         if (idempotencyKey == null || idempotencyKey.isBlank()) {
@@ -131,6 +141,8 @@ public class Booking extends PanacheEntityBase {
         booking.status = BookingStatus.CONFIRMED;
         booking.currency = currency;
         booking.totalAmount = totalAmount;
+        booking.commissionAmount = commissionAmount;
+        booking.commissionCurrency = commissionCurrency;
         booking.nightlyBreakdown = List.copyOf(nightlyBreakdown);
         return booking;
     }

@@ -43,9 +43,12 @@ booking:
   # Período máximo de uma estadia, em noites. Limite único: reserva, criação e inventário
   # leem daqui. Sobrescreve por ambiente com BOOKING_MAX_NIGHTS.
   max-nights: ${BOOKING_MAX_NIGHTS:30}
-  # Taxa em basis points (1176 = 11,76%) — decisão de produto registrada no ADR-004:
-  # markup ao hóspede, incidindo sobre adulto e criança, fixo para todas as reservas.
-  fee-bps: 1176
+  # Taxa ao hóspede em basis points (0 = sem markup — ADR-005: modelo de comissão,
+  # o hóspede paga a tarifa líquida em paridade com o balcão).
+  fee-bps: 0
+  # Comissão em basis points (1200 = 12,00%) paga pelo hotel/agência sobre a tarifa
+  # líquida, registrada em commission_amount na reserva (ADR-005).
+  commission-bps: 1200
 
 jwt:
   expiration: 86400000
