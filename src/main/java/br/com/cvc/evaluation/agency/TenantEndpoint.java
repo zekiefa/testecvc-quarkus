@@ -3,6 +3,7 @@ package br.com.cvc.evaluation.agency;
 import java.security.SecureRandom;
 
 import jakarta.enterprise.context.RequestScoped;
+import jakarta.inject.Inject;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.core.Response;
@@ -22,11 +23,8 @@ public class TenantEndpoint {
 
     private static final SecureRandom RANDOM = new SecureRandom();
 
-    private final TenantRepository repository;
-
-    public TenantEndpoint(final TenantRepository repository) {
-        this.repository = repository;
-    }
+    @Inject
+    TenantService tenantService;
 
     /**
      * Cria uma agência e devolve a API key em claro **apenas nesta resposta**.
@@ -40,15 +38,12 @@ public class TenantEndpoint {
         if (request == null || request.name() == null || request.name().isBlank()) {
             throw new InvalidRequestException("name is required");
         }
-        if (this.repository.count("name", request.name()) > 0) {
-            throw new InvalidRequestException("agency already exists");
-        }
 
         final var apiKey = generateKey();
-        final var tenant = Tenant.create(request.name(), hash(apiKey),
+        final var tenant = this.tenantService.createTenant(request.name(), apiKey,
                         request.scopes() != null ? request.scopes() : "read,write",
-                        request.rateLimitPerMin(), request.creditLimitCents());
-        tenant.persist();
+                        request.rateLimitPerMin() != null ? request.rateLimitPerMin() : 60,
+                        request.creditLimitCents() != null ? request.creditLimitCents() : 0);
 
         return Response.status(Response.Status.CREATED)
                         .entity(new TenantResponse(tenant.id, tenant.name, apiKey, tenant.scopes))
@@ -64,20 +59,6 @@ public class TenantEndpoint {
             hex.append(String.format("%02x", b));
         }
         return hex.toString();
-    }
-
-    private static String hash(final String apiKey) {
-        try {
-            final var digest = java.security.MessageDigest.getInstance("SHA-256");
-            final var hashBytes = digest.digest(apiKey.getBytes(java.nio.charset.StandardCharsets.UTF_8));
-            final var hex = new StringBuilder(hashBytes.length * 2);
-            for (final var b : hashBytes) {
-                hex.append(String.format("%02x", b));
-            }
-            return hex.toString();
-        } catch (final java.security.NoSuchAlgorithmException e) {
-            throw new IllegalStateException("SHA-256 não disponível", e);
-        }
     }
 
     public record TenantRequest(String name, String scopes, Integer rateLimitPerMin,

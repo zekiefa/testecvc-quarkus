@@ -40,6 +40,20 @@ public class TenantService {
         return tenant;
     }
 
+    /**
+     * Cria uma agência com a API key em claro; o banco guarda apenas o hash SHA-256.
+     * A chave em claro é devolvida ao chamador para ser mostrada uma única vez.
+     */
+    public Tenant createTenant(final String name, final String apiKey,
+                    final String scopes, final int rateLimitPerMin, final long creditLimitCents) {
+        if (this.repository.count("name", name) > 0) {
+            throw new InvalidRequestException("agency already exists");
+        }
+        final var tenant = Tenant.create(name, hash(apiKey), scopes, rateLimitPerMin, creditLimitCents);
+        tenant.persist();
+        return tenant;
+    }
+
     /** Hash SHA-256 da chave em claro. */
     private static String hash(final String apiKey) {
         try {
