@@ -1,11 +1,14 @@
 package br.com.cvc.evaluation.broker;
 
 import java.time.LocalDate;
+import java.util.UUID;
 
 import br.com.cvc.evaluation.broker.dto.BrokerHotelDetail;
 import br.com.cvc.evaluation.broker.dto.BrokerQuote;
 import br.com.cvc.evaluation.broker.dto.BrokerQuoteRequest;
 import br.com.cvc.evaluation.broker.dto.BrokerSearchResponse;
+import br.com.cvc.evaluation.broker.dto.HoldRequest;
+import br.com.cvc.evaluation.broker.dto.HoldResponse;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
@@ -14,8 +17,10 @@ import jakarta.ws.rs.QueryParam;
 import org.eclipse.microprofile.rest.client.inject.RegisterRestClient;
 
 /**
- * Cliente do contrato v1 do broker (repositório separado: testecvc-broker-quarkus).
+ * Cliente do contrato v1/v2 do broker (repositório separado: testecvc-broker-quarkus).
  *
+ * <p>O contrato v1 (cotacao, busca, detalhe) vive em /v1. O hold/confirm de estoque (ADR-005)
+ * vive em /v2 e usa o mesmo cliente HTTP, só muda o prefixo de caminho.</p>
  */
 @Path("/")
 @RegisterRestClient(configKey = "broker-v1")
@@ -38,4 +43,14 @@ public interface BrokerQuoteClient {
                     @QueryParam("checkOut") LocalDate checkOut,
                     @QueryParam("adults") int adults,
                     @QueryParam("children") int children);
+
+    /** Bloqueia allotment por noite por um TTL (hold/confirm, ADR-005). */
+    @POST
+    @Path("v2/holds")
+    HoldResponse hold(HoldRequest request);
+
+    /** Converte um hold ativo em reserva firme (hold/confirm, ADR-005). */
+    @POST
+    @Path("v2/holds/{holdId}/confirm")
+    void confirmHold(@PathParam("holdId") UUID holdId);
 }

@@ -50,7 +50,7 @@ public class BookingResource {
             throw new InvalidRequestException(IDEMPOTENCY_HEADER + " header is required");
         }
 
-        final var result = this.service.create(request, idempotencyKey, jwt.getSubject());
+        final var result = this.service.create(request, idempotencyKey, jwt.getSubject(), null);
         final var body = BookingResponse.from(result.booking());
 
         if (result.created()) {

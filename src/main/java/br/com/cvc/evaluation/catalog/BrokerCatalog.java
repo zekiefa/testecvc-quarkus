@@ -3,11 +3,14 @@ package br.com.cvc.evaluation.catalog;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.UUID;
 
 import br.com.cvc.evaluation.broker.BrokerQuoteClient;
 import br.com.cvc.evaluation.broker.dto.BrokerHotelDetail;
 import br.com.cvc.evaluation.broker.dto.BrokerQuoteRequest;
 import br.com.cvc.evaluation.broker.dto.BrokerSearchResponse;
+import br.com.cvc.evaluation.broker.dto.HoldRequest;
+import br.com.cvc.evaluation.broker.dto.HoldResponse;
 import br.com.cvc.evaluation.exceptions.BrokerUnavailableException;
 import br.com.cvc.evaluation.exceptions.HotelNotFoundException;
 import br.com.cvc.evaluation.exceptions.InvalidRequestException;
@@ -146,6 +149,53 @@ public class BrokerCatalog {
             throw switch (e.getResponse().getStatus()) {
                 case 404 -> new HotelNotFoundException("Hotel, room or rate plan not found");
                 case 409 -> new RateUnavailableException("Broker has no rate for some night in the period");
+                default -> new BrokerUnavailableException("Broker failed: " + e.getMessage());
+            };
+        } catch (final ProcessingException e) {
+            throw new BrokerUnavailableException("Broker unreachable: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Bloqueia allotment por noite no broker (hold, ADR-005).
+     *
+     * <p>Retorna o holdId e o instante de expiração. O hold expira sozinho e libera o
+     * estoque; confirmHold deve ser chamado para converter em reserva firme.</p>
+     */
+    public HoldResponse hold(final long apiClientId, final Integer hotelId, final Integer roomId,
+                    final Integer ratePlanId, final LocalDate checkIn, final LocalDate checkOut,
+                    final int allotmentPerNight) {
+        try {
+            return this.quoteClient.hold(new HoldRequest(apiClientId, roomId.longValue(), ratePlanId.longValue(),
+                            checkIn, checkOut, allotmentPerNight));
+        } catch (final WebApplicationException e) {
+            if (e.getResponse() == null) {
+                throw new BrokerUnavailableException("Broker failed: " + e.getMessage());
+            }
+            throw switch (e.getResponse().getStatus()) {
+                case 404 -> new HotelNotFoundException("Hotel, room or rate plan not found");
+                case 409 -> new RateUnavailableException("Broker has no allotment for some night in the period");
+                default -> new BrokerUnavailableException("Broker failed: " + e.getMessage());
+            };
+        } catch (final ProcessingException e) {
+            throw new BrokerUnavailableException("Broker unreachable: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Converte um hold ativo em reserva firme (confirm, ADR-005).
+     *
+     * <p>Se o hold já expirou ou foi confirmado, lança BrokerUnavailableException.</p>
+     */
+    public void confirmHold(final UUID holdId) {
+        try {
+            this.quoteClient.confirmHold(holdId);
+        } catch (final WebApplicationException e) {
+            if (e.getResponse() == null) {
+                throw new BrokerUnavailableException("Broker failed: " + e.getMessage());
+            }
+            throw switch (e.getResponse().getStatus()) {
+                case 404, 410 -> new BrokerUnavailableException("Hold expired or not found: " + holdId);
                 default -> new BrokerUnavailableException("Broker failed: " + e.getMessage());
             };
         } catch (final ProcessingException e) {

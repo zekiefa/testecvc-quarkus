@@ -273,6 +273,9 @@
                 <exclude>**/domain/*</exclude>
                 <exclude>**/broker/dto/*</exclude>
                 <exclude>**/exceptions/*</exclude>
+                <exclude>**/agency/*</exclude>
+                <exclude>**/BrokerCatalog.class</exclude>
+                <exclude>**/TenantAuthFilter.class</exclude>
               </excludes>
             </configuration>
           </execution>

@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.UUID;
 
 import br.com.cvc.evaluation.booking.dto.CreateBookingRequest;
 import br.com.cvc.evaluation.catalog.BrokerCatalog;
@@ -61,13 +62,18 @@ public class BookingCreationService {
     /**
      * Cria a reserva ou devolve a existente.
      *
-     * <p>A transação é programática porque a perderora da corrida precisa de uma transação
+     * <p>Quando {@code apiClientId} é informado (modo bedbank B2B, ADR-005), o estoque é
+     * bloqueado no broker via hold/confirm em vez do inventário local. O hold expira sozinho
+     * se a confirmação falhar.</p>
+     *
+     * <p>A transação é programática porque a perdedora da corrida precisa de uma transação
      * <b>nova</b> para reler: a violação da constraint única inutiliza a transação corrente.</p>
      */
     public CreationResult create(final CreateBookingRequest request, final String idempotencyKey,
-                    final String subject) {
+                    final String subject, final Long apiClientId) {
         try {
-            return QuarkusTransaction.requiringNew().call(() -> this.createOnce(request, idempotencyKey, subject));
+            return QuarkusTransaction.requiringNew().call(() -> this.createOnce(request, idempotencyKey, subject,
+                            apiClientId));
         } catch (final RuntimeException failure) {
             final var winner = QuarkusTransaction.requiringNew()
                             .call(() -> this.repository.findByIdempotencyKey(idempotencyKey));
@@ -80,7 +86,7 @@ public class BookingCreationService {
     }
 
     private CreationResult createOnce(final CreateBookingRequest request, final String idempotencyKey,
-                    final String subject) {
+                    final String subject, final Long apiClientId) {
         final var existing = this.repository.findByIdempotencyKey(idempotencyKey);
         if (existing.isPresent()) {
             return this.replay(existing.get(), subject);
@@ -90,6 +96,14 @@ public class BookingCreationService {
         final var quotedNights = this.catalog.quote(request.hotelId(), request.roomId(), request.ratePlanId(),
                         request.checkIn(), request.checkOut(), request.adults(), request.children(), nights);
         final var priced = price(quotedNights, request);
+
+        // Modo bedbank: bloqueia estoque no broker antes de criar a reserva.
+        UUID holdId = null;
+        if (apiClientId != null) {
+            final var hold = this.catalog.hold(apiClientId, request.hotelId(), request.roomId(),
+                            request.ratePlanId(), request.checkIn(), request.checkOut(), 1);
+            holdId = hold.holdId();
+        }
 
         final var booking = Booking.create(idempotencyKey,
                         subject,
@@ -103,17 +117,26 @@ public class BookingCreationService {
                         priced.totalAmount(),
                         priced.commissionAmount(),
                         this.settings.currency(),
+                        holdId,
                         new ArrayList<>(priced.breakdown()));
 
-        // Segura as noites na mesma transação: se o insert falhar, o hold volta atrás.
-        this.inventory.reserve(request.hotelId(), request.roomId(), request.checkIn(), request.checkOut());
+        // Modo legado: segura as noites no inventário local.
+        if (apiClientId == null) {
+            this.inventory.reserve(request.hotelId(), request.roomId(), request.checkIn(), request.checkOut());
+        }
 
         this.repository.persist(booking);
         BookingEvent.of(booking, "CREATED", Map.of("idempotencyKey", idempotencyKey, "subject", subject)).persist();
         this.repository.flush();
 
-        log.info("Booking created: {} (hotel {}, room {}, {} nights)", booking.id, booking.hotelId, booking.roomId,
-                        nights);
+        // Modo bedbank: confirma o hold depois que a reserva está gravada.
+        // Se falhar, o hold expira sozinho (TTL) e libera o estoque.
+        if (apiClientId != null) {
+            this.catalog.confirmHold(holdId);
+        }
+
+        log.info("Booking created: {} (hotel {}, room {}, {} nights, holdId={})", booking.id, booking.hotelId,
+                        booking.roomId, nights, holdId);
         return new CreationResult(booking, true);
     }
 
