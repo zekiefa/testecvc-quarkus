@@ -8,6 +8,7 @@ Decisões que moldam a evolução desta API de reservas. Cada ADR registra **o q
 | [ADR-002](ADR-002-fonte-da-verdade.md) | Broker é catálogo/tarifa; reservas e inventário são a fonte da verdade local | Aceita | 2026-10-28 |
 | [ADR-003](ADR-003-idempotencia-e-maquina-de-estados.md) | Idempotência por chave + máquina de estados explícita na reserva | Aceita | 2026-10-28 |
 | [ADR-004](ADR-004-semantica-da-taxa.md) | Semântica da taxa em basis points e extração do `PricingCalculator` | Aceita (valor em aberto) | 2026-10-28 |
+| [ADR-005](ADR-005-bedbank-de-nicho.md) | Bedbank de nicho: estoque no broker, comissão de 12%, multi-tenant por agência | Proposta | 2026-12-05 |
 
 ## Como usar
 

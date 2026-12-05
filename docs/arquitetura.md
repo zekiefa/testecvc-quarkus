@@ -24,13 +24,15 @@
 
 > **Uma frase:** API REST em Quarkus que vende e gerencia reservas de quartos de hotel — consulta catálogo e tarifas de um broker externo, mantém **o próprio inventário** e o ciclo de vida da reserva (criação, consulta, check-in, check-out, cancelamento).
 
+**Modelo de negócio em avaliação (proposta, não implementado):** **Caminho B — bedbank de nicho**, vender para agências de viagem (B2B) com comissão de 12% paga pelo hotel/agência e preço em paridade com o balcão. Registrado como [ADR-005](adr/ADR-005-bedbank-de-nicho.md) e marco M5 em proposta. Se adotado, o broker passa a ser alocador (hold/confirm), o serviço de reservas vira multi-tenant por agência e o markup ao hóspede é removido.
+
 | Dimensão | Definição |
 |---|---|
-| Quem usa | Cliente HTTP autenticado por JWT (role `user`). Futuramente um **agente de IA** como cliente de primeira classe, via contrato OpenAPI. |
+| Quem usa | Cliente HTTP autenticado por JWT (role `user`). Futuramente um **agente de IA** como cliente de primeira classe, via contrato OpenAPI. E, no modelo bedbank, **agência via `X-Api-Key`** (contrato v2). |
 | Como é acionado | Requisições HTTP síncronas (REST/JSON). Sem filas, sem jobs assíncronos nesta fase. |
 | Natureza dos dados | **Volátil e externo:** catálogo e tarifas do broker (leitura). **Durável e nosso:** reservas, inventário, usuários, eventos de reserva (PostgreSQL). |
 | Fronteira do sistema | Busca e detalhe de hotel, disponibilidade, criação/consulta/cancelamento de reserva, check-in/check-out, autenticação e autorização. |
-| **Fora de escopo (hoje)** | Pagamento, reembolso, faturamento, notificações/e-mail, multi-tenant, integração com PMS real, cancelamento parcial de diárias, IA/LLM. |
+| **Fora de escopo (hoje)** | Pagamento, reembolso, faturamento, notificações/e-mail, multi-tenant, integração com PMS real, cancelamento parcial de diárias, IA/LLM. **Em proposta (M5):** multi-tenant e faturamento viram requisitos de produto via ADR-005. |
 
 ### 1.1 O que existe hoje (as-built)
 
@@ -66,7 +68,7 @@ O que a v0.2 chamava de "alvo" está entregue. Estado verificado na `main`:
 |---|---|---|
 | C1 | Java **25** (LTS) + **Quarkus 3.40.1.1**, build Maven | `pom.xml` |
 | C2 | O **broker externo não é controlado** por nós: contrato e disponibilidade desconhecidos, sem SLA. Desde 2026-11-03 existe um **projeto nosso** para construir esse broker — [testecvc-broker-quarkus](https://github.com/zekiefa/testecvc-broker-quarkus) | `application.yml` → `http://localhost:3000` |
-| C3 | O broker **não expõe estoque/disponibilidade** → inventário tem de ser nosso | ADR-002 |
+| C3 | O broker **não expõe estoque/disponibilidade** → inventário tem de ser nosso | ADR-002 (revisada por ADR-005 no M5: o broker passa a ser alocador) |
 | C4 | Equipe de 1 pessoa; projeto tem finalidade de estudo | contexto do projeto |
 | C5 | PostgreSQL **também em desenvolvimento**, via Dev Services (sem H2/em memória) | ADR-001 |
 | C6 | O schema é do **Flyway**; o Hibernate nunca o altera (`schema-management.strategy=none`) | ADR-001 |
@@ -219,6 +221,7 @@ Erros sempre `application/problem+json` com `type` estável por classe (`…/boo
 | [ADR-002](adr/ADR-002-fonte-da-verdade.md) | Broker = catálogo/tarifas; reservas e inventário são fonte da verdade local | Aceita | Delegar disponibilidade ao broker (impossível: não expõe) |
 | [ADR-003](adr/ADR-003-idempotencia-e-maquina-de-estados.md) | `Idempotency-Key` + máquina de estados explícita + `@Version` | Aceita | Lock pessimista; idempotência por hash do payload |
 | [ADR-004](adr/ADR-004-semantica-da-taxa.md) | Taxa em basis points + `PricingCalculator` puro + snapshot de preço | Aceita — **valor definido: 11,76% (1176 bps)**, DEC-0002 (substitui DEC-0001) | Manter `0.70` como markup de 70% |
+| [ADR-005](adr/ADR-005-bedbank-de-nicho.md) | Bedbank de nicho: estoque no broker, comissão de 12%, multi-tenant por agência | Proposta | OTA varejo com markup ao hóspede |
 
 ---
 
@@ -231,6 +234,7 @@ Erros sempre `application/problem+json` com `type` estável por classe (`…/boo
 | **M2 — Disponibilidade e ciclo de vida** | `room_inventory`, `/availability`, hold transacional, check-in/out/no-show | 6 clientes na mesma noite → 1×201, 5×409, `reserved == capacity` | ✅ PRs #11, #12 |
 | **M3 — Contrato e operação** | OpenAPI, health, métricas, RFC 7807, identidade em banco, `traceId`, CI | `/q/openapi` e `/q/health` respondem; CI verde; 98 testes | ✅ PRs #14–#18 |
 | **M4 — IA (opcional)** | Agente consumindo os casos de uso via OpenAPI | agente propõe, serviço determinístico executa | ⏸️ pausado (tokens) |
+| **M5 — Bedbank B2B (proposto)** | Multi-tenant por agência, broker vira alocador, comissão de 12%, faturamento mensal | contrato v2 assinado por ≥1 agência; 3 reservas reais | ⏳ proposta (ADR-005) |
 
 ### 5.1 Não faremos até haver sinal
 
@@ -241,7 +245,7 @@ Erros sempre `application/problem+json` com `type` estável por classe (`…/boo
 | CQRS / Event Sourcing | consulta analítica pesada ou exigência legal de auditoria |
 | Cache de catálogo | p99 do broker degradar a leitura além do alvo |
 | Kubernetes | mais de um ambiente com orquestração real |
-| Multi-tenant / pagamento | requisito de produto, com ADR próprio |
+| Multi-tenant / pagamento | requisito de produto, com ADR próprio (ADR-005: multi-tenant é requisito; pagamento fica para depois do M5.8) |
 | LLM no caminho da reserva | **nunca** — o modelo propõe, o serviço determinístico executa |
 | **Agente de IA (M4)** — adiado em 2026-11-06 | uma consulta que **não se expresse em formulário** (linguagem natural com restrição difusa), e ainda assim só para *interpretar* a pergunta: a execução continua no caminho determinístico, com custo por consulta mensurável e limitado |
 

@@ -2,11 +2,12 @@
 
 | Campo | Valor |
 |---|---|
-| Status | Aceita |
+| Status | Aceita (parcialmente substituída por ADR-005) |
 | Data | 2026-10-28 |
 | Decisores | Time de desenvolvimento |
-| Relacionados | [ADR-001](ADR-001-monolito-modular.md) · [ADR-003](ADR-003-idempotencia-e-maquina-de-estados.md) |
+| Relacionados | [ADR-001](ADR-001-monolito-modular.md) · [ADR-003](ADR-003-idempotencia-e-maquina-de-estados.md) · [ADR-005](ADR-005-bedbank-de-nicho.md) |
 | Substitui | — |
+| Substituída por | [ADR-005](ADR-005-bedbank-de-nicho.md) (parte: o broker passa a ser alocador; multi-tenant por agência) |
 
 ## Contexto
 
