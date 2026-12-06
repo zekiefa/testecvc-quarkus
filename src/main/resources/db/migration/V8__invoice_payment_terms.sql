@@ -24,8 +24,3 @@ CREATE INDEX invoice_due_date_idx ON invoice (due_date);
 ALTER TABLE api_tenant
     ADD COLUMN payment_terms_days INT NOT NULL DEFAULT 30 CHECK (payment_terms_days > 0);
 
--- tenant_id na reserva para faturamento por agência (M5.4).
-ALTER TABLE booking
-    ADD COLUMN tenant_id UUID REFERENCES api_tenant (id);
-
-CREATE INDEX booking_tenant_idx ON booking (tenant_id);
