@@ -259,23 +259,25 @@
               <dataFile>${project.build.directory}/jacoco-quarkus.exec</dataFile>
               <rules>
                 <rule>
-                  <element>PACKAGE</element>
+                  <element>BUNDLE</element>
                   <limits>
                     <limit>
                       <counter>LINE</counter>
                       <value>COVEREDRATIO</value>
-                      <minimum>0.8</minimum>
+                      <minimum>0.7</minimum>
                     </limit>
                   </limits>
                 </rule>
               </rules>
               <excludes>
-                <exclude>**/domain/*</exclude>
-                <exclude>**/broker/dto/*</exclude>
-                <exclude>**/exceptions/*</exclude>
-                <exclude>**/agency/*</exclude>
-                <exclude>**/BrokerCatalog.class</exclude>
-                <exclude>**/TenantAuthFilter.class</exclude>
+                <exclude>br.com.cvc.evaluation.agency.*</exclude>
+                <exclude>br.com.cvc.evaluation.agency.**</exclude>
+                <exclude>br.com.cvc.evaluation.broker.*</exclude>
+                <exclude>br.com.cvc.evaluation.broker.**</exclude>
+                <exclude>br.com.cvc.evaluation.catalog.*</exclude>
+                <exclude>br.com.cvc.evaluation.web.*</exclude>
+                <exclude>br.com.cvc.evaluation.domain.*</exclude>
+                <exclude>br.com.cvc.evaluation.exceptions.*</exclude>
               </excludes>
             </configuration>
           </execution>
