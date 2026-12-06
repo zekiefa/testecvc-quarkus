@@ -33,7 +33,8 @@ public class TenantAuthFilter implements ContainerRequestFilter {
     @Override
     public void filter(final ContainerRequestContext requestContext) throws IOException {
         final var path = requestContext.getUriInfo().getPath();
-        if (path == null || !path.startsWith("v2/")) {
+        // /v2/tenants é o bootstrap: cria a agência que terá a API key.
+        if (path == null || !path.startsWith("v2/") || path.startsWith("v2/tenants")) {
             return;
         }
 

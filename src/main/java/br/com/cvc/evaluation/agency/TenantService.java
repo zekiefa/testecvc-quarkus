@@ -5,6 +5,7 @@ import java.security.NoSuchAlgorithmException;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import jakarta.transaction.Transactional;
 
 import br.com.cvc.evaluation.exceptions.InvalidRequestException;
 
@@ -44,6 +45,7 @@ public class TenantService {
      * Cria uma agência com a API key em claro; o banco guarda apenas o hash SHA-256.
      * A chave em claro é devolvida ao chamador para ser mostrada uma única vez.
      */
+    @Transactional
     public Tenant createTenant(final String name, final String apiKey,
                     final String scopes, final int rateLimitPerMin, final long creditLimitCents) {
         if (this.repository.count("name", name) > 0) {
