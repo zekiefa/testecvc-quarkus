@@ -26,6 +26,9 @@ public class TenantEndpoint {
     @Inject
     TenantService tenantService;
 
+    @Inject
+    TenantSettings tenantSettings;
+
     /**
      * Cria uma agência e devolve a API key em claro **apenas nesta resposta**.
      *
@@ -44,7 +47,8 @@ public class TenantEndpoint {
                         request.scopes() != null ? request.scopes() : "read,write",
                         request.rateLimitPerMin() != null ? request.rateLimitPerMin() : 60,
                         request.creditLimitCents() != null ? request.creditLimitCents() : 0,
-                        request.paymentTermsDays() != null ? request.paymentTermsDays() : 30);
+                        request.paymentTermsDays() != null ? request.paymentTermsDays()
+                                        : this.tenantSettings.defaultPaymentTermsDays());
 
         return Response.status(Response.Status.CREATED)
                         .entity(new TenantResponse(tenant.id, tenant.name, apiKey, tenant.scopes))

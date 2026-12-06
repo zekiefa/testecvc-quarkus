@@ -162,7 +162,7 @@ public class BrokerCatalog {
      * <p>Retorna o holdId e o instante de expiração. O hold expira sozinho e libera o
      * estoque; confirmHold deve ser chamado para converter em reserva firme.</p>
      */
-    public HoldResponse hold(final long apiClientId, final Integer hotelId, final Integer roomId,
+    public HoldResponse hold(final java.util.UUID apiClientId, final Integer hotelId, final Integer roomId,
                     final Integer ratePlanId, final LocalDate checkIn, final LocalDate checkOut,
                     final int allotmentPerNight) {
         try {

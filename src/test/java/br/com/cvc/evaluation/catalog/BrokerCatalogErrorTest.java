@@ -27,6 +27,8 @@ import jakarta.inject.Inject;
 @QuarkusTestResource(WireMockExtensions.class)
 class BrokerCatalogErrorTest {
 
+    private static final java.util.UUID TENANT_ID = java.util.UUID.randomUUID();
+
     private static final LocalDate CHECK_IN = LocalDate.of(2027, 4, 10);
     private static final LocalDate CHECK_OUT = LocalDate.of(2027, 4, 13);
     private static final UUID HOLD_ID = UUID.fromString("b6f5462e-ef49-4a23-863f-458125e8a53d");
@@ -45,7 +47,7 @@ class BrokerCatalogErrorTest {
                         .willReturn(aResponse().withStatus(500)));
 
         assertThrows(BrokerUnavailableException.class,
-                        () -> catalog.hold(1L, 1, 1, 1, CHECK_IN, CHECK_OUT, 2));
+                        () -> catalog.hold(TENANT_ID, 1, 1, 1, CHECK_IN, CHECK_OUT, 2));
     }
 
     @Test

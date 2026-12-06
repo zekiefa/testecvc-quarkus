@@ -25,6 +25,8 @@ import jakarta.inject.Inject;
 @TestSecurity(user = "agencia", roles = "user")
 class V2BookingEndpointTest {
 
+    private static final java.util.UUID TENANT_ID = java.util.UUID.randomUUID();
+
     private static final LocalDate CHECK_IN = LocalDate.of(2027, 4, 10);
     private static final LocalDate CHECK_OUT = LocalDate.of(2027, 4, 13);
 
@@ -55,7 +57,7 @@ class V2BookingEndpointTest {
     @Test
     void holdShouldDelegate() {
         assertNotNull(endpoint.hold(new br.com.cvc.evaluation.broker.dto.HoldRequest(
-                        1L, 1L, 1L, CHECK_IN, CHECK_OUT, 2)));
+                        TENANT_ID, 1L, 1L, CHECK_IN, CHECK_OUT, 2)));
     }
 
     @Test
@@ -81,7 +83,7 @@ class V2BookingEndpointTest {
         final var request = new br.com.cvc.evaluation.booking.dto.CreateBookingRequest(
                         1, 1, 1, CHECK_IN, CHECK_OUT, 1, 1);
         final var booking = bookingService.create(request, "cancel-ep-" + UUID.randomUUID(),
-                        "usuario", 1L).booking();
+                        "usuario", tenant.id).booking();
         io.quarkus.narayana.jta.QuarkusTransaction.requiringNew().run(() -> {
             final var managed = bookingRepository.findById(booking.id);
             managed.tenantId = tenant.id;

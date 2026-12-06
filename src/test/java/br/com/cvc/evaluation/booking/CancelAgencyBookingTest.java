@@ -26,6 +26,8 @@ import jakarta.inject.Inject;
 @QuarkusTestResource(WireMockExtensions.class)
 class CancelAgencyBookingTest {
 
+    private java.util.UUID tenantId;
+
     private static final LocalDate CHECK_IN = LocalDate.of(2027, 4, 10);
     private static final LocalDate CHECK_OUT = LocalDate.of(2027, 4, 13);
 
@@ -43,10 +45,15 @@ class CancelAgencyBookingTest {
                         "chave-cancel-" + UUID.randomUUID(), "read", 60, 0L, 30).id;
     }
 
+    @org.junit.jupiter.api.BeforeEach
+    void setupTenant() {
+        tenantId = newTenant();
+    }
+
     private Booking createConfirmedBooking() {
         final var request = new CreateBookingRequest(1, 1, 1, CHECK_IN, CHECK_OUT, 1, 1);
         final var key = "cancel-" + UUID.randomUUID();
-        return service.create(request, key, "usuario", 1L).booking();
+        return service.create(request, key, "usuario", tenantId).booking();
     }
 
     @Test
@@ -66,6 +73,26 @@ class CancelAgencyBookingTest {
                         () -> assertNotNull(cancelled.refundedAt),
                         () -> assertEquals("cancelamento_agencia", cancelled.refundReason),
                         () -> assertEquals(300, cancelled.refundAmountCents));
+    }
+
+    @Test
+    void cancelOutsideSevenDaysShouldRefundProportional() {
+        final var booking = createConfirmedBooking();
+        final var tenantId = newTenant();
+        // criada há 30 dias: fora da janela de arrependimento, check-in no futuro
+        QuarkusTransaction.requiringNew().run(() -> {
+            final var managed = repository.findById(booking.id);
+            managed.tenantId = tenantId;
+            managed.commissionAmount = java.math.BigDecimal.valueOf(300);
+            managed.createdAt = java.time.Instant.now().minus(java.time.Duration.ofDays(30));
+            managed.checkIn = java.time.LocalDate.now().plusDays(5);
+            managed.checkOut = java.time.LocalDate.now().plusDays(8);
+        });
+
+        final var cancelled = service.cancelAgencyBooking(booking.id, tenantId);
+
+        // 3 noites, nenhuma usada -> reembolso total proporcional
+        assertEquals(300, cancelled.refundAmountCents);
     }
 
     @Test

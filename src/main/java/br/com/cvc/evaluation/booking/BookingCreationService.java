@@ -73,7 +73,7 @@ public class BookingCreationService {
      * <b>nova</b> para reler: a violação da constraint única inutiliza a transação corrente.</p>
      */
     public CreationResult create(final CreateBookingRequest request, final String idempotencyKey,
-                    final String subject, final Long apiClientId) {
+                    final String subject, final java.util.UUID apiClientId) {
         try {
             return QuarkusTransaction.requiringNew().call(() -> this.createOnce(request, idempotencyKey, subject,
                             apiClientId));
@@ -89,7 +89,7 @@ public class BookingCreationService {
     }
 
     private CreationResult createOnce(final CreateBookingRequest request, final String idempotencyKey,
-                    final String subject, final Long apiClientId) {
+                    final String subject, final java.util.UUID apiClientId) {
         final var existing = this.repository.findByIdempotencyKey(idempotencyKey);
         if (existing.isPresent()) {
             return this.replay(existing.get(), subject);
@@ -102,7 +102,8 @@ public class BookingCreationService {
 
         // Modo bedbank: bloqueia estoque no broker antes de criar a reserva.
         UUID holdId = null;
-        UUID tenantId = null; // tenantId do nosso sistema; preenchido quando houver mapeamento com apiClientId do broker
+        // apiClientId (broker) e tenantId (nosso) são a mesma agência e o mesmo tipo (UUID).
+        final UUID tenantId = apiClientId;
         if (apiClientId != null) {
             final var hold = this.catalog.hold(apiClientId, request.hotelId(), request.roomId(),
                             request.ratePlanId(), request.checkIn(), request.checkOut(), 1);
