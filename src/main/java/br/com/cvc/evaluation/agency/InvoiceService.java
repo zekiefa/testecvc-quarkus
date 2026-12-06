@@ -80,10 +80,10 @@ public class InvoiceService {
                                 + "WHERE b.tenantId = ?1 "
                                 + "AND b.status = 'CONFIRMED' "
                                 + "AND b.createdAt >= ?2 "
-                                + "AND b.createdAt < ?3", Long.class)
+                                + "AND b.createdAt < ?3", java.math.BigDecimal.class)
                         .setParameter(1, tenantId)
-                        .setParameter(2, start.atStartOfDay())
-                        .setParameter(3, end.plusDays(1).atStartOfDay())
+                        .setParameter(2, start.atStartOfDay(java.time.ZoneOffset.UTC).toInstant())
+                        .setParameter(3, end.plusDays(1).atStartOfDay(java.time.ZoneOffset.UTC).toInstant())
                         .getSingleResult();
 
         return result != null ? result.intValue() : 0;
