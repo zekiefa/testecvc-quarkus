@@ -10,11 +10,9 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
-import br.com.cvc.evaluation.exceptions.InvalidRequestException;
-
 /**
- * Teste puro de unidade para InvoiceService (sem Quarkus).
- * Cobre generateOrGet() e markOverdue().
+ * Teste puro de unidade para Invoice (sem Quarkus).
+ * Cobre create(), isOverdue(), markAsPaid().
  */
 class InvoiceServiceUnitTest {
 
@@ -28,20 +26,21 @@ class InvoiceServiceUnitTest {
         assertEquals(100000, invoice.amountCents);
         assertEquals("BRL", invoice.commissionCurrency);
         assertEquals(LocalDate.of(2027, 5, 15), invoice.dueDate);
-        assertNotNull(tenantId());
+        assertNotNull(invoice.tenantId);
     }
 
     @Test
     void invoiceIsOverdueWhenPastDueDateAndOpen() {
-        final var invoice = Invoice.create(UUID.randomUUID(), "2027-04", 100000, "BRL",
-                        LocalDate.of(2027, 4, 1));
+        // Data de vencimento no passado
+        final var invoice = Invoice.create(UUID.randomUUID(), "2020-04", 100000, "BRL",
+                        LocalDate.of(2020, 4, 1));
         assertTrue(invoice.isOverdue());
     }
 
     @Test
     void invoiceIsNotOverdueWhenPaid() {
-        final var invoice = Invoice.create(UUID.randomUUID(), "2027-04", 100000, "BRL",
-                        LocalDate.of(2027, 4, 1));
+        final var invoice = Invoice.create(UUID.randomUUID(), "2020-04", 100000, "BRL",
+                        LocalDate.of(2020, 4, 1));
         invoice.markAsPaid();
         assertEquals(Invoice.Status.PAID, invoice.status);
         assertTrue(!invoice.isOverdue());
@@ -49,44 +48,40 @@ class InvoiceServiceUnitTest {
 
     @Test
     void invoiceIsNotOverdueWhenFutureDate() {
-        final var invoice = Invoice.create(UUID.randomUUID(), "2027-12", 100000, "BRL",
-                        LocalDate.of(2027, 12, 31));
+        final var invoice = Invoice.create(UUID.randomUUID(), "2099-12", 100000, "BRL",
+                        LocalDate.of(2099, 12, 31));
         assertTrue(!invoice.isOverdue());
     }
 
     @Test
-    void createTenantShouldRejectNullTenantId() {
+    void createShouldRejectNullTenantId() {
         assertThrows(IllegalArgumentException.class,
                         () -> Invoice.create(null, "2027-04", 100000, "BRL", LocalDate.now()));
     }
 
     @Test
-    void createTenantShouldRejectBlankMonth() {
+    void createShouldRejectBlankMonth() {
         assertThrows(IllegalArgumentException.class,
                         () -> Invoice.create(UUID.randomUUID(), "", 100000, "BRL", LocalDate.now()));
     }
 
     @Test
-    void createTenantShouldRejectNegativeAmount() {
+    void createShouldRejectNegativeAmount() {
         assertThrows(IllegalArgumentException.class,
                         () -> Invoice.create(UUID.randomUUID(), "2027-04", -100, "BRL",
                                         LocalDate.now()));
     }
 
     @Test
-    void createTenantShouldRejectNullCurrency() {
+    void createShouldRejectNullCurrency() {
         assertThrows(IllegalArgumentException.class,
                         () -> Invoice.create(UUID.randomUUID(), "2027-04", 100000, null,
                                         LocalDate.now()));
     }
 
     @Test
-    void createTenantShouldRejectNullDueDate() {
+    void createShouldRejectNullDueDate() {
         assertThrows(IllegalArgumentException.class,
                         () -> Invoice.create(UUID.randomUUID(), "2027-04", 100000, "BRL", null));
-    }
-
-    private UUID tenantId() {
-        return UUID.randomUUID();
     }
 }

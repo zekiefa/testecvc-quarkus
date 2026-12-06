@@ -11,6 +11,7 @@ import java.io.IOException;
 
 import org.junit.jupiter.api.Test;
 
+import br.com.cvc.evaluation.agency.Tenant;
 import br.com.cvc.evaluation.agency.TenantService;
 import jakarta.ws.rs.container.ContainerRequestContext;
 import jakarta.ws.rs.core.Response;
@@ -79,7 +80,7 @@ class TenantAuthFilterTest {
     }
 
     @Test
-    void filterPathStartsWithV2IsTreatedAsBrokerPath() {
+    void filterPathStartsWithV2IsTreatedAsBrokerPath() throws Exception {
         when(uriInfo.getPath()).thenReturn("v2/quotes");
         when(context.getUriInfo()).thenReturn(uriInfo);
         when(context.getHeaderString("X-Api-Key")).thenReturn("chave");

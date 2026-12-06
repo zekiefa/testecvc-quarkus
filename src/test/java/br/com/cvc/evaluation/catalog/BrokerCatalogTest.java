@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -29,6 +30,8 @@ class BrokerCatalogTest {
 
     private static final UUID HOLD_ID = UUID.fromString("b6f5462e-ef49-4a23-863f-458125e8a53d");
     private static final Instant EXPIRES_AT = Instant.parse("2027-04-13T12:00:00Z");
+    private static final LocalDate CHECK_IN = LocalDate.of(2027, 4, 10);
+    private static final LocalDate CHECK_OUT = LocalDate.of(2027, 4, 13);
 
     private final BrokerQuoteClient client = mock(BrokerQuoteClient.class);
     private final BookingSettings settings = mock(BookingSettings.class);
@@ -39,8 +42,7 @@ class BrokerCatalogTest {
         when(client.hold(any(HoldRequest.class)))
                         .thenReturn(new HoldResponse(HOLD_ID, EXPIRES_AT, 3));
 
-        final var result = catalog.hold(1L, 1L, 1L, 1L,
-                        LocalDate.of(2027, 4, 10), LocalDate.of(2027, 4, 13), 2);
+        final var result = catalog.hold(1L, 1, 1, 1, CHECK_IN, CHECK_OUT, 2);
 
         assertAll("hold-success",
                         () -> assertEquals(HOLD_ID, result.holdId()),
@@ -52,17 +54,14 @@ class BrokerCatalogTest {
     @Test
     void holdBrokerFailure() {
         when(client.hold(any(HoldRequest.class)))
-                        .thenThrow(new RuntimeException("broker down"));
+                        .thenThrow(new jakarta.ws.rs.ProcessingException("broker down"));
 
         assertThrows(BrokerUnavailableException.class,
-                        () -> catalog.hold(1L, 1L, 1L, 1L,
-                                        LocalDate.of(2027, 4, 10), LocalDate.of(2027, 4, 13), 2));
+                        () -> catalog.hold(1L, 1, 1, 1, CHECK_IN, CHECK_OUT, 2));
     }
 
     @Test
     void confirmHoldSuccess() {
-        when(client.confirmHold(HOLD_ID)).thenReturn(new HoldResponse(HOLD_ID, EXPIRES_AT, 3));
-
         catalog.confirmHold(HOLD_ID);
 
         verify(client).confirmHold(HOLD_ID);
@@ -70,16 +69,16 @@ class BrokerCatalogTest {
 
     @Test
     void confirmHoldExpired() {
-        when(client.confirmHold(HOLD_ID))
-                        .thenThrow(new BrokerUnavailableException("hold expired"));
+        doThrow(new BrokerUnavailableException("hold expired"))
+                        .when(client).confirmHold(HOLD_ID);
 
         assertThrows(BrokerUnavailableException.class, () -> catalog.confirmHold(HOLD_ID));
     }
 
     @Test
     void confirmHoldHotelNotFound() {
-        when(client.confirmHold(HOLD_ID))
-                        .thenThrow(new HotelNotFoundException("hotel not found"));
+        doThrow(new HotelNotFoundException("hotel not found"))
+                        .when(client).confirmHold(HOLD_ID);
 
         assertThrows(HotelNotFoundException.class, () -> catalog.confirmHold(HOLD_ID));
     }
