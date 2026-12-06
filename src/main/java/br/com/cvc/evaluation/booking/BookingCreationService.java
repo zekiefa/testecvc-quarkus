@@ -22,6 +22,7 @@ import br.com.cvc.evaluation.exceptions.InvalidRequestException;
 import br.com.cvc.evaluation.catalog.QuotedNight;
 import br.com.cvc.evaluation.pricing.PricingCalculator;
 import br.com.cvc.evaluation.service.provider.BookingSettings;
+import jakarta.transaction.Transactional;
 import jakarta.enterprise.context.ApplicationScoped;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import org.eclipse.microprofile.rest.client.inject.RestClient;
@@ -208,6 +209,7 @@ public class BookingCreationService {
      *   <li>Se houver hold ativo no broker, ele expira (não confirmamos, deixa expirar pelo TTL).</li>
      * </ul>
      */
+    @Transactional
     public Booking cancelAgencyBooking(final UUID bookingId, final UUID tenantId) {
         final var booking = this.repository.findById(bookingId);
         if (booking == null) {
