@@ -7,6 +7,16 @@
   <version>1.0.0-SNAPSHOT</version>
 
   <properties>
+    <!-- Alinhado com os excludes do jacoco:check: classes de infraestrutura
+         (Panache, JAX-RS, cliente REST) não são testáveis por unidade pura. -->
+    <sonar.coverage.exclusions>
+      br/com/cvc/evaluation/agency/**,
+      br/com/cvc/evaluation/broker/**,
+      br/com/cvc/evaluation/catalog/**,
+      br/com/cvc/evaluation/web/**,
+      br/com/cvc/evaluation/domain/**,
+      br/com/cvc/evaluation/exceptions/**
+    </sonar.coverage.exclusions>
     <compiler-plugin.version>3.16.0</compiler-plugin.version>
     <failsafe.useModulePath>false</failsafe.useModulePath>
     <maven.compiler.release>25</maven.compiler.release>
