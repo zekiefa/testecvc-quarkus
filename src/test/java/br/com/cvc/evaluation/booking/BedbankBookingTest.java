@@ -23,18 +23,29 @@ import jakarta.inject.Inject;
 @QuarkusTestResource(WireMockExtensions.class)
 class BedbankBookingTest {
 
+    @jakarta.inject.Inject
+    br.com.cvc.evaluation.agency.TenantService tenantService;
+
+    private java.util.UUID tenantId;
+
     private static final LocalDate CHECK_IN = LocalDate.of(2027, 4, 10);
     private static final LocalDate CHECK_OUT = LocalDate.of(2027, 4, 13);
 
     @Inject
     BookingCreationService service;
 
+    @org.junit.jupiter.api.BeforeEach
+    void setupTenant() {
+        tenantId = tenantService.createTenant("Bedbank " + java.util.UUID.randomUUID(),
+                        "chave-bedbank-" + java.util.UUID.randomUUID(), "read", 60, 0L, 30).id;
+    }
+
     @Test
     void bedbankBookingShouldUseHoldAndConfirm() {
         final var request = new CreateBookingRequest(1, 1, 1, CHECK_IN, CHECK_OUT, 1, 1);
         final var key = "bedbank-" + UUID.randomUUID();
 
-        final var result = service.create(request, key, "usuario", 1L);
+        final var result = service.create(request, key, "usuario", tenantId);
 
         assertAll("bedbank-booking",
                         () -> assertNotNull(result.booking().id),
@@ -50,8 +61,8 @@ class BedbankBookingTest {
         final var request = new CreateBookingRequest(1, 1, 1, CHECK_IN, CHECK_OUT, 1, 1);
         final var key = "bedbank-replay-" + UUID.randomUUID();
 
-        final var first = service.create(request, key, "usuario", 1L);
-        final var second = service.create(request, key, "usuario", 1L);
+        final var first = service.create(request, key, "usuario", tenantId);
+        final var second = service.create(request, key, "usuario", tenantId);
 
         assertAll("bedbank-idempotent",
                         () -> assertEquals(first.booking().id, second.booking().id),

@@ -2,6 +2,8 @@ package br.com.cvc.evaluation.booking;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -20,6 +22,7 @@ import br.com.cvc.evaluation.exceptions.InvalidRequestException;
 import br.com.cvc.evaluation.catalog.QuotedNight;
 import br.com.cvc.evaluation.pricing.PricingCalculator;
 import br.com.cvc.evaluation.service.provider.BookingSettings;
+import jakarta.transaction.Transactional;
 import jakarta.enterprise.context.ApplicationScoped;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import org.eclipse.microprofile.rest.client.inject.RestClient;
@@ -70,7 +73,7 @@ public class BookingCreationService {
      * <b>nova</b> para reler: a violação da constraint única inutiliza a transação corrente.</p>
      */
     public CreationResult create(final CreateBookingRequest request, final String idempotencyKey,
-                    final String subject, final Long apiClientId) {
+                    final String subject, final java.util.UUID apiClientId) {
         try {
             return QuarkusTransaction.requiringNew().call(() -> this.createOnce(request, idempotencyKey, subject,
                             apiClientId));
@@ -86,7 +89,7 @@ public class BookingCreationService {
     }
 
     private CreationResult createOnce(final CreateBookingRequest request, final String idempotencyKey,
-                    final String subject, final Long apiClientId) {
+                    final String subject, final java.util.UUID apiClientId) {
         final var existing = this.repository.findByIdempotencyKey(idempotencyKey);
         if (existing.isPresent()) {
             return this.replay(existing.get(), subject);
@@ -99,7 +102,8 @@ public class BookingCreationService {
 
         // Modo bedbank: bloqueia estoque no broker antes de criar a reserva.
         UUID holdId = null;
-        UUID tenantId = null; // tenantId do nosso sistema; preenchido quando houver mapeamento com apiClientId do broker
+        // apiClientId (broker) e tenantId (nosso) são a mesma agência e o mesmo tipo (UUID).
+        final UUID tenantId = apiClientId;
         if (apiClientId != null) {
             final var hold = this.catalog.hold(apiClientId, request.hotelId(), request.roomId(),
                             request.ratePlanId(), request.checkIn(), request.checkOut(), 1);
@@ -191,5 +195,73 @@ public class BookingCreationService {
 
     private record PricedBooking(BigDecimal totalAmount, BigDecimal commissionAmount,
                     List<NightlyRate> breakdown) {
+    }
+
+    /**
+     * Cancela uma reserva por agência (ADR-005 / CDC art. 49).
+     *
+     * <p>Regras:</p>
+     * <ul>
+     *   <li>Somente reservas CONFIRMED podem ser canceladas.</li>
+     *   <li>Depois do check-in (CHECKED_IN) não pode cancelar → 409.</li>
+     *   <li>Reserva já cancelada/no-show/check-out → 409.</li>
+     *   <li>Dentro da janela de arrependimento (7 dias da criação): reembolso total da comissão.</li>
+     *   <li>Fora da janela: reembolso proporcional às noites não usadas.</li>
+     *   <li>Se houver hold ativo no broker, ele expira (não confirmamos, deixa expirar pelo TTL).</li>
+     * </ul>
+     */
+    @Transactional
+    public Booking cancelAgencyBooking(final UUID bookingId, final UUID tenantId) {
+        final var booking = this.repository.findById(bookingId);
+        if (booking == null) {
+            throw new InvalidRequestException("Reserva não encontrada: " + bookingId);
+        }
+
+        if (!Objects.equals(tenantId, booking.tenantId)) {
+            throw new InvalidRequestException("Reserva não pertence a esta agência");
+        }
+
+        if (booking.status == BookingStatus.CANCELLED || booking.status == BookingStatus.NO_SHOW
+                        || booking.status == BookingStatus.CHECKED_OUT) {
+            throw new InvalidRequestException("Reserva não pode ser cancelada no estado atual: " + booking.status);
+        }
+        if (booking.status == BookingStatus.CHECKED_IN) {
+            throw new InvalidRequestException("Não pode cancelar reserva após check-in");
+        }
+
+        // Calcula reembolso proporcional da comissão
+        final var now = Instant.now();
+        final var createdAt = booking.createdAt;
+        final var totalNights = booking.checkIn.until(booking.checkOut, ChronoUnit.DAYS);
+        final var commissionAmount = booking.commissionAmount != null ? booking.commissionAmount : BigDecimal.ZERO;
+
+        BigDecimal refundAmount;
+        if (now.isBefore(createdAt.plus(Duration.ofDays(this.settings.refundWindowDays())))) {
+            // Janela de arrependimento (7 dias): reembolso total
+            refundAmount = commissionAmount;
+        } else {
+            // Fora da janela: proporcional às noites não usadas
+            final var today = LocalDate.now();
+            final var nightsUsed = Math.max(0, today.compareTo(booking.checkIn) > 0
+                            ? today.until(booking.checkOut, ChronoUnit.DAYS)
+                            : 0);
+            final var nightsNotUsed = Math.max(0, totalNights - nightsUsed);
+            refundAmount = commissionAmount.multiply(BigDecimal.valueOf(nightsNotUsed))
+                            .divide(BigDecimal.valueOf(totalNights), RoundingMode.HALF_UP);
+        }
+
+        booking.status = BookingStatus.CANCELLED;
+        booking.refundAmountCents = refundAmount.intValue();
+        booking.refundedAt = now;
+        booking.refundReason = "cancelamento_agencia";
+
+        this.repository.persist(booking);
+        BookingEvent.of(booking, "CANCELLED", Map.of("bookingId", bookingId, "tenantId", tenantId,
+                        "refundAmountCents", booking.refundAmountCents)).persist();
+        this.repository.flush();
+
+        log.info("Booking cancelled by agency: {} (tenant {}, refund {} cents)", bookingId, tenantId,
+                        booking.refundAmountCents);
+        return booking;
     }
 }

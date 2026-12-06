@@ -28,6 +28,8 @@ import jakarta.inject.Inject;
 @QuarkusTestResource(WireMockExtensions.class)
 class BrokerV2ServiceTest {
 
+    private static final java.util.UUID TENANT_ID = java.util.UUID.randomUUID();
+
     private static final LocalDate CHECK_IN = LocalDate.of(2027, 4, 10);
     private static final LocalDate CHECK_OUT = LocalDate.of(2027, 4, 13);
 
@@ -46,7 +48,7 @@ class BrokerV2ServiceTest {
 
     @Test
     void holdShouldDelegate() {
-        assertNotNull(service.hold(new HoldRequest(1L, 1L, 1L, CHECK_IN, CHECK_OUT, 2)));
+        assertNotNull(service.hold(new HoldRequest(TENANT_ID, 1L, 1L, CHECK_IN, CHECK_OUT, 2)));
     }
 
     @Test
@@ -98,7 +100,7 @@ class BrokerV2ServiceTest {
                         .willReturn(aResponse().withStatus(500)));
         try {
             assertThrows(jakarta.ws.rs.WebApplicationException.class,
-                            () -> service.hold(new HoldRequest(1L, 1L, 1L, CHECK_IN, CHECK_OUT, 2)));
+                            () -> service.hold(new HoldRequest(TENANT_ID, 1L, 1L, CHECK_IN, CHECK_OUT, 2)));
         } finally {
             WireMockExtensions.resetToBaseStubs();
         }

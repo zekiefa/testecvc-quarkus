@@ -39,6 +39,16 @@ public interface BookingSettings {
     @WithDefault("30")
     int maxNights();
 
+    /**
+     * Janela de arrependimento em dias (CDC art. 49): dentro dela o cancelamento
+     * reembolsa 100% da comissão; fora, reembolso proporcional às noites não usadas.
+     *
+     * <p>Vem de {@code booking.refund-window-days} (ambiente:
+     * {@code BOOKING_REFUND_WINDOW_DAYS}), padrão 7.</p>
+     */
+    @WithDefault("7")
+    int refundWindowDays();
+
     /** Moeda do snapshot de preço, ISO-4217. */
     String currency();
 

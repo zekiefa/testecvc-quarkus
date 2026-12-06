@@ -29,6 +29,8 @@ import br.com.cvc.evaluation.service.provider.BookingSettings;
  */
 class BrokerCatalogTest {
 
+    private static final java.util.UUID TENANT_ID = java.util.UUID.randomUUID();
+
     private static final UUID HOLD_ID = UUID.fromString("b6f5462e-ef49-4a23-863f-458125e8a53d");
     private static final Instant EXPIRES_AT = Instant.parse("2027-04-13T12:00:00Z");
     private static final LocalDate CHECK_IN = LocalDate.of(2027, 4, 10);
@@ -43,7 +45,7 @@ class BrokerCatalogTest {
         when(client.hold(any(HoldRequest.class)))
                         .thenReturn(new HoldResponse(HOLD_ID, EXPIRES_AT, 3));
 
-        final var result = catalog.hold(1L, 1, 1, 1, CHECK_IN, CHECK_OUT, 2);
+        final var result = catalog.hold(TENANT_ID, 1, 1, 1, CHECK_IN, CHECK_OUT, 2);
 
         assertAll("hold-success",
                         () -> assertEquals(HOLD_ID, result.holdId()),
@@ -58,7 +60,7 @@ class BrokerCatalogTest {
                         .thenThrow(new jakarta.ws.rs.ProcessingException("broker down"));
 
         assertThrows(BrokerUnavailableException.class,
-                        () -> catalog.hold(1L, 1, 1, 1, CHECK_IN, CHECK_OUT, 2));
+                        () -> catalog.hold(TENANT_ID, 1, 1, 1, CHECK_IN, CHECK_OUT, 2));
     }
 
     @Test
@@ -67,7 +69,7 @@ class BrokerCatalogTest {
                         .thenThrow(new jakarta.ws.rs.WebApplicationException("broker error"));
 
         assertThrows(BrokerUnavailableException.class,
-                        () -> catalog.hold(1L, 1, 1, 1, CHECK_IN, CHECK_OUT, 2));
+                        () -> catalog.hold(TENANT_ID, 1, 1, 1, CHECK_IN, CHECK_OUT, 2));
     }
 
     @Test

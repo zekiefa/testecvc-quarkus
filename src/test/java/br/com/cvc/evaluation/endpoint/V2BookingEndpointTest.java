@@ -25,11 +25,22 @@ import jakarta.inject.Inject;
 @TestSecurity(user = "agencia", roles = "user")
 class V2BookingEndpointTest {
 
+    private static final java.util.UUID TENANT_ID = java.util.UUID.randomUUID();
+
     private static final LocalDate CHECK_IN = LocalDate.of(2027, 4, 10);
     private static final LocalDate CHECK_OUT = LocalDate.of(2027, 4, 13);
 
     @Inject
     V2BookingEndpoint endpoint;
+
+    @Inject
+    br.com.cvc.evaluation.booking.BookingCreationService bookingService;
+
+    @Inject
+    br.com.cvc.evaluation.agency.TenantService tenantService;
+
+    @Inject
+    br.com.cvc.evaluation.booking.BookingRepository bookingRepository;
 
     @Test
     void searchShouldDelegate() {
@@ -46,7 +57,7 @@ class V2BookingEndpointTest {
     @Test
     void holdShouldDelegate() {
         assertNotNull(endpoint.hold(new br.com.cvc.evaluation.broker.dto.HoldRequest(
-                        1L, 1L, 1L, CHECK_IN, CHECK_OUT, 2)));
+                        TENANT_ID, 1L, 1L, CHECK_IN, CHECK_OUT, 2)));
     }
 
     @Test
@@ -63,5 +74,24 @@ class V2BookingEndpointTest {
     @Test
     void listInvoicesShouldDelegate() {
         assertNotNull(endpoint.listInvoices(null, null, null));
+    }
+
+    @Test
+    void cancelShouldDelegate() {
+        final var tenant = tenantService.createTenant("Cancel Endpoint " + UUID.randomUUID(),
+                        "chave-cancel-ep-" + UUID.randomUUID(), "read", 60, 0L, 30);
+        final var request = new br.com.cvc.evaluation.booking.dto.CreateBookingRequest(
+                        1, 1, 1, CHECK_IN, CHECK_OUT, 1, 1);
+        final var booking = bookingService.create(request, "cancel-ep-" + UUID.randomUUID(),
+                        "usuario", tenant.id).booking();
+        io.quarkus.narayana.jta.QuarkusTransaction.requiringNew().run(() -> {
+            final var managed = bookingRepository.findById(booking.id);
+            managed.tenantId = tenant.id;
+            managed.commissionAmount = java.math.BigDecimal.valueOf(300);
+        });
+
+        final var response = endpoint.cancel(booking.id, tenant.id);
+
+        assertNotNull(response);
     }
 }
