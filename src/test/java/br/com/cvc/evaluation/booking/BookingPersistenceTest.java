@@ -51,12 +51,12 @@ class BookingPersistenceTest {
                         () -> assertEquals("BRL", reloaded.currency),
                         () -> assertEquals(1, reloaded.adults),
                         () -> assertEquals(1, reloaded.children),
-                        () -> assertEquals(0, new BigDecimal("3017.52").compareTo(reloaded.totalAmount)),
+                        () -> assertEquals(0, new BigDecimal("2700.00").compareTo(reloaded.totalAmount)),
                         () -> assertEquals(2, reloaded.nightlyBreakdown.size()),
                         () -> assertEquals("2026-11-10", reloaded.nightlyBreakdown.getFirst().stayDate()),
-                        () -> assertEquals(0, new BigDecimal("1005.84")
+                        () -> assertEquals(0, new BigDecimal("900.00")
                                         .compareTo(reloaded.nightlyBreakdown.getFirst().adultAmount())),
-                        () -> assertEquals(0, new BigDecimal("502.92")
+                        () -> assertEquals(0, new BigDecimal("450.00")
                                         .compareTo(reloaded.nightlyBreakdown.getFirst().childAmount())),
                         () -> assertNotNull(reloaded.createdAt),
                         () -> assertNotNull(reloaded.updatedAt),
@@ -136,10 +136,10 @@ class BookingPersistenceTest {
     private static Booking sample(final String idempotencyKey) {
         final var checkIn = LocalDate.of(2026, 11, 10);
         final var breakdown = List.of(
-                        new NightlyRate("2026-11-10", new BigDecimal("1005.84"), new BigDecimal("502.92")),
-                        new NightlyRate("2026-11-11", new BigDecimal("1005.84"), new BigDecimal("502.92")));
+                        new NightlyRate("2026-11-10", new BigDecimal("900.00"), new BigDecimal("450.00")),
+                        new NightlyRate("2026-11-11", new BigDecimal("900.00"), new BigDecimal("450.00")));
 
         return Booking.create(idempotencyKey, "usuario", 55, 1, checkIn, checkIn.plusDays(2), 1, 1, "BRL",
-                        new BigDecimal("3017.52"), breakdown);
+                        new BigDecimal("2700.00"), new BigDecimal("324.00"), "BRL", breakdown);
     }
 }

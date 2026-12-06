@@ -33,8 +33,9 @@ import jakarta.inject.Inject;
 import org.junit.jupiter.api.Test;
 
 /**
- * O serviço orquestra catálogo e cotação (que já vêm do broker) e aplica a taxa por noite.
- * A aritmética fica em {@code PricingCalculator}; aqui se verifica a composição.
+ * O serviço orquestra catálogo e cotação (que já vêm do broker) e devolve a tarifa
+ * líquida ao hóspede (sem markup — ADR-005). A aritmética fica em {@code PricingCalculator};
+ * aqui se verifica a composição.
  */
 @QuarkusTest
 class BookingServiceTest {
@@ -63,7 +64,8 @@ class BookingServiceTest {
                         () -> assertEquals("Hotel Serra Verde", detail.hotelName()),
                         () -> assertEquals(2, plans.size()),
                         () -> assertTrue(plans.getFirst().available()),
-                        () -> assertEquals(0, new BigDecimal("4526.28").compareTo(plans.getFirst().totalAmount())),
+                        // Sem taxa ao hóspede (ADR-005): total = tarifa líquida × noites
+                        () -> assertEquals(0, new BigDecimal("4050.00").compareTo(plans.getFirst().totalAmount())),
                         () -> assertEquals(3, plans.getFirst().nights().size()),
                         () -> verify(this.catalog).hotelDetail(1));
     }
@@ -205,8 +207,7 @@ class BookingServiceTest {
     }
 
     private static BigDecimal nightly(final String baseRate) {
-        return new BigDecimal(baseRate)
-                        .multiply(BigDecimal.ONE.add(BigDecimal.valueOf(1176).movePointLeft(4)))
-                        .setScale(2, java.math.RoundingMode.HALF_UP);
+        // Sem taxa ao hóspede (ADR-005): preço = tarifa líquida do broker.
+        return new BigDecimal(baseRate);
     }
 }

@@ -42,8 +42,8 @@ class HotelEndpointTest {
         assertEquals(2, plans.size(), "dois regimes cotados");
         for (final var plan : plans) {
             assertTrue(plan.available(), "regime com tarifa publicada");
-            assertEquals(0, new BigDecimal("4526.28").compareTo(plan.totalAmount()),
-                            "900 + 450 por noite, com 5%, 3 noites");
+            assertEquals(0, new BigDecimal("4050.00").compareTo(plan.totalAmount()),
+                            "900 + 450 por noite, sem taxa ao hóspede, 3 noites");
             assertEquals(3, plan.nights().size());
         }
     }

@@ -26,8 +26,9 @@ app:
     username: usuario
     password: senha
 
-# Taxa usada nos testes (500 = 5,00%, o mesmo valor de dev). Os testes verificam a
-# fórmula contra este valor, não o valor como regra de negócio (ver ADR-004).
+# Taxa ao hóspede nos testes (0 = sem markup — ADR-005: modelo de comissão).
+# Os testes de fórmula passam feeBps explicitamente (ver PricingCalculatorTest).
 booking:
-  fee-bps: 1176
+  fee-bps: 0
+  commission-bps: 1200
   max-nights: 30
