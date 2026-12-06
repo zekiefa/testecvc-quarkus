@@ -12,6 +12,12 @@ quarkus:
       connect-timeout: 2000
       read-timeout: 5000
 
+    # contrato v2: hold/confirm, reservas e faturamento para agências (repo testecvc-broker-quarkus)
+    "broker-v2":
+      url: ${BROKER_V2_URL:http://localhost:8081}
+      connect-timeout: 2000
+      read-timeout: 5000
+
   # Postgres real também em dev/test (ADR-001). Sem URL configurada, o Dev Services
   # sobe um container automaticamente; em produção a URL vem de variáveis de ambiente.
   datasource:

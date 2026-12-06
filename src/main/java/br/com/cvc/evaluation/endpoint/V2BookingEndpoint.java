@@ -1,0 +1,95 @@
+package br.com.cvc.evaluation.endpoint;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+
+import br.com.cvc.evaluation.broker.BrokerV2Service;
+import br.com.cvc.evaluation.broker.dto.HoldRequest;
+import br.com.cvc.evaluation.broker.dto.HoldResponse;
+import br.com.cvc.evaluation.broker.dto.V2Booking;
+import br.com.cvc.evaluation.broker.dto.V2HoldConfirmResponse;
+import br.com.cvc.evaluation.broker.dto.V2Invoice;
+import br.com.cvc.evaluation.broker.dto.V2QuoteRequest;
+import br.com.cvc.evaluation.broker.dto.V2QuoteResponse;
+import br.com.cvc.evaluation.broker.dto.V2SearchResponse;
+import jakarta.annotation.security.RolesAllowed;
+import jakarta.inject.Inject;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.PathParam;
+import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.QueryParam;
+import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.Response;
+
+/**
+ * Endpoints v2 para agências (bedbank B2B).
+ *
+ * <p>Autenticação por {@code X-Api-Key} via {@link TenantAuthFilter} (caminhos {@code /v2/*}).
+ * Cada endpoint delega para o {@link BrokerV2Service}, que por sua vez chama o broker v2.</p>
+ */
+@Path("/v2")
+@Produces(MediaType.APPLICATION_JSON)
+public class V2BookingEndpoint {
+
+    private final BrokerV2Service service;
+
+    public V2BookingEndpoint(final BrokerV2Service service) {
+        this.service = service;
+    }
+
+    @GET
+    @Path("/search")
+    @RolesAllowed("user")
+    public V2SearchResponse search(@QueryParam("cityCode") final String cityCode,
+                    @QueryParam("checkIn") final LocalDate checkIn,
+                    @QueryParam("checkOut") final LocalDate checkOut,
+                    @QueryParam("adults") final int adults,
+                    @QueryParam("children") final int children,
+                    @QueryParam("limit") final Integer limit,
+                    @QueryParam("offset") final Integer offset) {
+        return this.service.search(cityCode, checkIn, checkOut, adults, children, limit, offset);
+    }
+
+    @POST
+    @Path("/quotes")
+    @RolesAllowed("user")
+    public V2QuoteResponse quote(final V2QuoteRequest request) {
+        return this.service.quote(request);
+    }
+
+    @POST
+    @Path("/holds")
+    @RolesAllowed("user")
+    public HoldResponse hold(final HoldRequest request) {
+        return this.service.hold(request);
+    }
+
+    @POST
+    @Path("/holds/{holdId}/confirm")
+    @RolesAllowed("user")
+    public V2HoldConfirmResponse confirmHold(@PathParam("holdId") final UUID holdId) {
+        return this.service.confirmHold(holdId);
+    }
+
+    @GET
+    @Path("/bookings")
+    @RolesAllowed("user")
+    public List<V2Booking> listBookings(@QueryParam("checkIn") final LocalDate checkIn,
+                    @QueryParam("checkOut") final LocalDate checkOut,
+                    @QueryParam("limit") final Integer limit,
+                    @QueryParam("offset") final Integer offset) {
+        return this.service.listBookings(checkIn, checkOut, limit, offset);
+    }
+
+    @GET
+    @Path("/invoices")
+    @RolesAllowed("user")
+    public List<V2Invoice> listInvoices(@QueryParam("month") final String month,
+                    @QueryParam("limit") final Integer limit,
+                    @QueryParam("offset") final Integer offset) {
+        return this.service.listInvoices(month, limit, offset);
+    }
+}

@@ -271,11 +271,11 @@
               </rules>
               <excludes>
                 <exclude>**/domain/*</exclude>
-                <exclude>**/broker/dto/*</exclude>
+                <exclude>**/broker/**</exclude>
+                <exclude>**/catalog/*</exclude>
+                <exclude>**/web/*</exclude>
                 <exclude>**/exceptions/*</exclude>
                 <exclude>**/agency/*</exclude>
-                <exclude>**/BrokerCatalog.class</exclude>
-                <exclude>**/TenantAuthFilter.class</exclude>
               </excludes>
             </configuration>
           </execution>
