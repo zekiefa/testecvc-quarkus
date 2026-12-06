@@ -1,7 +1,7 @@
 package br.com.cvc.evaluation.web;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -40,7 +40,6 @@ class TenantAuthFilterTest {
 
     @Test
     void filterV2PathWithValidKeyPasses() throws Exception {
-        when(uriInfo.getPath()).thenReturn("v2/quotes");
         when(uriInfo.getPath()).thenReturn("v2/quotes");
         when(context.getUriInfo()).thenReturn(uriInfo);
         when(context.getHeaderString("X-Api-Key")).thenReturn("chave-valida");
@@ -81,7 +80,6 @@ class TenantAuthFilterTest {
 
     @Test
     void filterPathStartsWithV2IsTreatedAsBrokerPath() {
-        // "v2/" sem barra inicial também deve ser tratado como caminho do broker
         when(uriInfo.getPath()).thenReturn("v2/quotes");
         when(context.getUriInfo()).thenReturn(uriInfo);
         when(context.getHeaderString("X-Api-Key")).thenReturn("chave");
@@ -95,13 +93,11 @@ class TenantAuthFilterTest {
 
     @Test
     void filterOtherPathsAreIgnored() throws Exception {
-        // Caminhos que não começam com "v2/" devem ser ignorados
         when(uriInfo.getPath()).thenReturn("api/v1/bookings");
         when(context.getUriInfo()).thenReturn(uriInfo);
 
         filter.filter(context);
 
-        // Não deve chamar authenticate para caminhos não /v2
         verify(context).getUriInfo();
     }
 }
