@@ -1,30 +1,34 @@
 package br.com.cvc.evaluation.web;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-
-import java.io.IOException;
 
 import org.junit.jupiter.api.Test;
 
 import br.com.cvc.evaluation.agency.Tenant;
 import br.com.cvc.evaluation.agency.TenantService;
+import io.quarkus.test.InjectMock;
+import io.quarkus.test.junit.QuarkusTest;
+import jakarta.inject.Inject;
 import jakarta.ws.rs.container.ContainerRequestContext;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.UriInfo;
 
 /**
- * Teste puro de unidade para TenantAuthFilter (sem Quarkus).
- * Cobre a filtragem de chamadas para endpoints /v2/* com autenticação por API key.
+ * Teste do TenantAuthFilter (QuarkusTest para captura de cobertura).
+ * Usa ContainerRequestContext mockado para simular a requisição.
  */
+@QuarkusTest
 class TenantAuthFilterTest {
 
-    private final TenantService tenantService = mock(TenantService.class);
-    private final TenantAuthFilter filter = new TenantAuthFilter(tenantService);
+    @InjectMock
+    TenantService tenantService;
+
+    @Inject
+    TenantAuthFilter filter;
+
     private final ContainerRequestContext context = mock(ContainerRequestContext.class);
     private final UriInfo uriInfo = mock(UriInfo.class);
 
@@ -36,7 +40,6 @@ class TenantAuthFilterTest {
         filter.filter(context);
 
         verify(context).getUriInfo();
-        // Não deve abortar a requisição para caminhos não /v2
     }
 
     @Test
@@ -63,7 +66,7 @@ class TenantAuthFilterTest {
 
         filter.filter(context);
 
-        verify(context).abortWith(org.mockito.ArgumentMatchers.any(Response.class));
+        verify(context).abortWith(any(Response.class));
     }
 
     @Test
@@ -76,7 +79,17 @@ class TenantAuthFilterTest {
 
         filter.filter(context);
 
-        verify(context).abortWith(org.mockito.ArgumentMatchers.any(Response.class));
+        verify(context).abortWith(any(Response.class));
+    }
+
+    @Test
+    void filterTenantsPathSkipsAuth() throws Exception {
+        when(uriInfo.getPath()).thenReturn("v2/tenants");
+        when(context.getUriInfo()).thenReturn(uriInfo);
+
+        filter.filter(context);
+
+        verify(context).getUriInfo();
     }
 
     @Test
@@ -90,15 +103,5 @@ class TenantAuthFilterTest {
 
         verify(context).getUriInfo();
         verify(context).getHeaderString("X-Api-Key");
-    }
-
-    @Test
-    void filterOtherPathsAreIgnored() throws Exception {
-        when(uriInfo.getPath()).thenReturn("api/v1/bookings");
-        when(context.getUriInfo()).thenReturn(uriInfo);
-
-        filter.filter(context);
-
-        verify(context).getUriInfo();
     }
 }
