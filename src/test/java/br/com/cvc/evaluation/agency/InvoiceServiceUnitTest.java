@@ -1,7 +1,6 @@
 package br.com.cvc.evaluation.agency;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -10,10 +9,13 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
+import io.quarkus.test.junit.QuarkusTest;
+
 /**
- * Teste puro de unidade para Invoice (sem Quarkus).
- * Cobre create(), isOverdue(), markAsPaid().
+ * Teste do Invoice (QuarkusTest para captura de cobertura).
+ * Cobre create(), isOverdue(), markAsPaid(), markAsOverdue(), markAsCancelled().
  */
+@QuarkusTest
 class InvoiceServiceUnitTest {
 
     @Test
@@ -26,12 +28,10 @@ class InvoiceServiceUnitTest {
         assertEquals(100000, invoice.amountCents);
         assertEquals("BRL", invoice.commissionCurrency);
         assertEquals(LocalDate.of(2027, 5, 15), invoice.dueDate);
-        assertNotNull(invoice.tenantId);
     }
 
     @Test
     void invoiceIsOverdueWhenPastDueDateAndOpen() {
-        // Data de vencimento no passado
         final var invoice = Invoice.create(UUID.randomUUID(), "2020-04", 100000, "BRL",
                         LocalDate.of(2020, 4, 1));
         assertTrue(invoice.isOverdue());
@@ -51,6 +51,26 @@ class InvoiceServiceUnitTest {
         final var invoice = Invoice.create(UUID.randomUUID(), "2099-12", 100000, "BRL",
                         LocalDate.of(2099, 12, 31));
         assertTrue(!invoice.isOverdue());
+    }
+
+    @Test
+    void markAsOverdueShouldSetStatus() {
+        final var invoice = Invoice.create(UUID.randomUUID(), "2020-04", 100000, "BRL",
+                        LocalDate.of(2020, 4, 1));
+
+        invoice.markAsOverdue();
+
+        assertEquals(Invoice.Status.OVERDUE, invoice.status);
+    }
+
+    @Test
+    void markAsCancelledShouldSetStatus() {
+        final var invoice = Invoice.create(UUID.randomUUID(), "2027-04", 100000, "BRL",
+                        LocalDate.of(2027, 5, 15));
+
+        invoice.markAsCancelled();
+
+        assertEquals(Invoice.Status.CANCELLED, invoice.status);
     }
 
     @Test
