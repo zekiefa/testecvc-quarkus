@@ -1,6 +1,12 @@
 package br.com.cvc.evaluation.broker;
 
+import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
+import static com.github.tomakehurst.wiremock.client.WireMock.get;
+import static com.github.tomakehurst.wiremock.client.WireMock.post;
+import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
+import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.time.LocalDate;
 import java.util.UUID;
@@ -58,5 +64,80 @@ class BrokerV2ServiceTest {
     @Test
     void listInvoicesShouldDelegate() {
         assertNotNull(service.listInvoices(null, null, null));
+    }
+
+    // --- caminhos de erro (catch WebApplicationException) ---
+
+    @Test
+    void searchShouldMapBrokerError() {
+        WireMockExtensions.server().stubFor(get(urlPathEqualTo("/v2/search"))
+                        .willReturn(aResponse().withStatus(500)));
+        try {
+            assertThrows(jakarta.ws.rs.WebApplicationException.class,
+                            () -> service.search("serra-negra", CHECK_IN, CHECK_OUT, 1, 0, null, null));
+        } finally {
+            WireMockExtensions.resetToBaseStubs();
+        }
+    }
+
+    @Test
+    void quoteShouldMapBrokerError() {
+        WireMockExtensions.server().stubFor(post(urlEqualTo("/v2/quotes"))
+                        .willReturn(aResponse().withStatus(500)));
+        try {
+            assertThrows(jakarta.ws.rs.WebApplicationException.class,
+                            () -> service.quote(new V2QuoteRequest(1L, 1L, 1L, CHECK_IN, CHECK_OUT, 1, 0)));
+        } finally {
+            WireMockExtensions.resetToBaseStubs();
+        }
+    }
+
+    @Test
+    void holdShouldMapBrokerError() {
+        WireMockExtensions.server().stubFor(post(urlEqualTo("/v2/holds"))
+                        .willReturn(aResponse().withStatus(500)));
+        try {
+            assertThrows(jakarta.ws.rs.WebApplicationException.class,
+                            () -> service.hold(new HoldRequest(1L, 1L, 1L, CHECK_IN, CHECK_OUT, 2)));
+        } finally {
+            WireMockExtensions.resetToBaseStubs();
+        }
+    }
+
+    @Test
+    void confirmHoldShouldMapBrokerError() {
+        final var holdId = UUID.randomUUID();
+        WireMockExtensions.server().stubFor(post(urlPathEqualTo("/v2/holds/" + holdId + "/confirm"))
+                        .willReturn(aResponse().withStatus(500)));
+        try {
+            assertThrows(jakarta.ws.rs.WebApplicationException.class,
+                            () -> service.confirmHold(holdId));
+        } finally {
+            WireMockExtensions.resetToBaseStubs();
+        }
+    }
+
+    @Test
+    void listBookingsShouldMapBrokerError() {
+        WireMockExtensions.server().stubFor(get(urlPathEqualTo("/v2/bookings"))
+                        .willReturn(aResponse().withStatus(500)));
+        try {
+            assertThrows(jakarta.ws.rs.WebApplicationException.class,
+                            () -> service.listBookings(null, null, null, null));
+        } finally {
+            WireMockExtensions.resetToBaseStubs();
+        }
+    }
+
+    @Test
+    void listInvoicesShouldMapBrokerError() {
+        WireMockExtensions.server().stubFor(get(urlPathEqualTo("/v2/invoices"))
+                        .willReturn(aResponse().withStatus(500)));
+        try {
+            assertThrows(jakarta.ws.rs.WebApplicationException.class,
+                            () -> service.listInvoices(null, null, null));
+        } finally {
+            WireMockExtensions.resetToBaseStubs();
+        }
     }
 }
