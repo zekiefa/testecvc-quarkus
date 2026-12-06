@@ -89,6 +89,18 @@ public class Booking extends PanacheEntityBase {
     @Column(name = "tenant_id")
     public UUID tenantId;
 
+    /** Valor reembolsado em centavos (apenas se cancelado com reembolso). */
+    @Column(name = "refund_amount_cents")
+    public int refundAmountCents;
+
+    /** Data do reembolso. */
+    @Column(name = "refunded_at")
+    public Instant refundedAt;
+
+    /** Motivo do reembolso (ex.: "cancelamento_agencia", "arrependimento_7_dias"). */
+    @Column(name = "refund_reason", length = 64)
+    public String refundReason;
+
     /** Preço congelado por noite; ver {@link NightlyRate}. */
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "nightly_breakdown", nullable = false, columnDefinition = "jsonb")

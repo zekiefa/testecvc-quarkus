@@ -13,8 +13,11 @@ import br.com.cvc.evaluation.broker.dto.V2Invoice;
 import br.com.cvc.evaluation.broker.dto.V2QuoteRequest;
 import br.com.cvc.evaluation.broker.dto.V2QuoteResponse;
 import br.com.cvc.evaluation.broker.dto.V2SearchResponse;
+import br.com.cvc.evaluation.booking.BookingCreationService;
+import br.com.cvc.evaluation.booking.dto.BookingResponse;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
+import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
@@ -35,9 +38,11 @@ import jakarta.ws.rs.core.Response;
 public class V2BookingEndpoint {
 
     private final BrokerV2Service service;
+    private final BookingCreationService bookingService;
 
-    public V2BookingEndpoint(final BrokerV2Service service) {
+    public V2BookingEndpoint(final BrokerV2Service service, final BookingCreationService bookingService) {
         this.service = service;
+        this.bookingService = bookingService;
     }
 
     @GET
@@ -91,5 +96,14 @@ public class V2BookingEndpoint {
                     @QueryParam("limit") final Integer limit,
                     @QueryParam("offset") final Integer offset) {
         return this.service.listInvoices(month, limit, offset);
+    }
+
+    @DELETE
+    @Path("/bookings/{id}/cancel")
+    @RolesAllowed("user")
+    public BookingResponse cancel(@PathParam("id") final UUID bookingId,
+                    @QueryParam("tenantId") final UUID tenantId) {
+        final var cancelled = this.bookingService.cancelAgencyBooking(bookingId, tenantId);
+        return BookingResponse.from(cancelled);
     }
 }
