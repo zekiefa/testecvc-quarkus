@@ -47,11 +47,13 @@ public class TenantService {
      */
     @Transactional
     public Tenant createTenant(final String name, final String apiKey,
-                    final String scopes, final int rateLimitPerMin, final long creditLimitCents) {
+                    final String scopes, final int rateLimitPerMin, final long creditLimitCents,
+                    final int paymentTermsDays) {
         if (this.repository.count("name", name) > 0) {
             throw new InvalidRequestException("agency already exists");
         }
-        final var tenant = Tenant.create(name, hash(apiKey), scopes, rateLimitPerMin, creditLimitCents);
+        final var tenant = Tenant.create(name, hash(apiKey), scopes, rateLimitPerMin, creditLimitCents,
+                        paymentTermsDays);
         tenant.persist();
         return tenant;
     }

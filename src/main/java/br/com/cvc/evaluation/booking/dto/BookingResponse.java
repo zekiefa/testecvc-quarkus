@@ -21,6 +21,7 @@ public record BookingResponse(UUID id,
                 BigDecimal totalAmount,
                 BigDecimal commissionAmount,
                 String commissionCurrency,
+                UUID tenantId,
                 List<NightlyRate> nightlyBreakdown,
                 Instant createdAt) {
 
@@ -37,6 +38,7 @@ public record BookingResponse(UUID id,
                         booking.totalAmount,
                         booking.commissionAmount,
                         booking.commissionCurrency,
+                        booking.tenantId,
                         List.copyOf(booking.nightlyBreakdown),
                         booking.createdAt);
     }

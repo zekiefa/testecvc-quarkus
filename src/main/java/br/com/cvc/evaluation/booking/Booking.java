@@ -85,6 +85,10 @@ public class Booking extends PanacheEntityBase {
     @Column(name = "hold_id")
     public UUID holdId;
 
+    /** Agência (tenant) proprietária da reserva (ADR-005). */
+    @Column(name = "tenant_id")
+    public UUID tenantId;
+
     /** Preço congelado por noite; ver {@link NightlyRate}. */
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "nightly_breakdown", nullable = false, columnDefinition = "jsonb")
@@ -116,6 +120,7 @@ public class Booking extends PanacheEntityBase {
                     final BigDecimal commissionAmount,
                     final String commissionCurrency,
                     final UUID holdId,
+                    final UUID tenantId,
                     final List<NightlyRate> nightlyBreakdown) {
 
         if (idempotencyKey == null || idempotencyKey.isBlank()) {
@@ -149,6 +154,7 @@ public class Booking extends PanacheEntityBase {
         booking.commissionAmount = commissionAmount;
         booking.commissionCurrency = commissionCurrency;
         booking.holdId = holdId;
+        booking.tenantId = tenantId;
         booking.nightlyBreakdown = List.copyOf(nightlyBreakdown);
         return booking;
     }

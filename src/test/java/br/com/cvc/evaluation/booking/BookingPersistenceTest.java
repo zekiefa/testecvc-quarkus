@@ -140,6 +140,6 @@ class BookingPersistenceTest {
                         new NightlyRate("2026-11-11", new BigDecimal("900.00"), new BigDecimal("450.00")));
 
         return Booking.create(idempotencyKey, "usuario", 55, 1, checkIn, checkIn.plusDays(2), 1, 1, "BRL",
-                        new BigDecimal("2700.00"), new BigDecimal("324.00"), "BRL", null, breakdown);
+                        new BigDecimal("2700.00"), new BigDecimal("324.00"), "BRL", null, null, breakdown);
     }
 }

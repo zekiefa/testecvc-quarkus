@@ -79,7 +79,7 @@ class TenantServiceUnitTest {
         when(repository.count("name", "Agência Duplicada")).thenReturn(1L);
 
         assertThrows(InvalidRequestException.class,
-                        () -> service.createTenant("Agência Duplicada", "outra-chave", "read", 60, 0L));
+                        () -> service.createTenant("Agência Duplicada", "outra-chave", "read", 60, 0L, 30));
     }
 
     private static String hash(final String apiKey) {
