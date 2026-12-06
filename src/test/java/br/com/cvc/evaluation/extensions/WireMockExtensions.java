@@ -47,6 +47,7 @@ public class WireMockExtensions implements QuarkusTestResourceLifecycleManager {
         wireMockServer.stubFor(post(urlPathMatching("/v2/holds/[^/]+/confirm"))
                         .willReturn(okJson("{\"holdId\":\"b6f5462e-ef49-4a23-863f-458125e8a53d\","
                                         + "\"status\":\"CONFIRMED\"}")));
+        stubV2Endpoints();
     }
 
     @Override
