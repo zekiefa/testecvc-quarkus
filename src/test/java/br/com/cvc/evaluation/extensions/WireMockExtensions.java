@@ -22,7 +22,32 @@ import io.quarkus.test.common.QuarkusTestResourceLifecycleManager;
 
 public class WireMockExtensions implements QuarkusTestResourceLifecycleManager {
 
-    private WireMockServer wireMockServer;
+    private static WireMockServer wireMockServer;
+
+    /** Exposto para testes que precisam adicionar stubs de erro. */
+    public static WireMockServer server() {
+        return wireMockServer;
+    }
+
+    /** Limpa todos os stubs e recria os base (para testes que adicionam stubs de erro). */
+    public static void resetToBaseStubs() {
+        if (wireMockServer == null) {
+            return;
+        }
+        wireMockServer.resetAll();
+        wireMockServer.stubFor(post(urlEqualTo("/v1/quotes"))
+                        .willReturn(aResponse().withTransformers("broker-quote")));
+        wireMockServer.stubFor(get(urlPathEqualTo("/v1/search"))
+                        .willReturn(aResponse().withTransformers("broker-search")));
+        wireMockServer.stubFor(get(urlPathMatching("/v1/hotels/[0-9]+"))
+                        .willReturn(aResponse().withTransformers("broker-hotel-detail")));
+        wireMockServer.stubFor(post(urlEqualTo("/v2/holds"))
+                        .willReturn(okJson("{\"holdId\":\"b6f5462e-ef49-4a23-863f-458125e8a53d\","
+                                        + "\"expiresAt\":\"2027-04-13T12:00:00Z\",\"nightsCount\":3}")));
+        wireMockServer.stubFor(post(urlPathMatching("/v2/holds/[^/]+/confirm"))
+                        .willReturn(okJson("{\"holdId\":\"b6f5462e-ef49-4a23-863f-458125e8a53d\","
+                                        + "\"status\":\"CONFIRMED\"}")));
+    }
 
     @Override
     public Map<String, String> start() {
@@ -33,6 +58,7 @@ public class WireMockExtensions implements QuarkusTestResourceLifecycleManager {
         stubQuoteV1();
         stubSearchV1();
         stubHotelDetailV1();
+        stubHoldV2();
 
         return Map.of(
                         "quarkus.rest-client.\"broker-v1\".url",
@@ -57,6 +83,16 @@ public class WireMockExtensions implements QuarkusTestResourceLifecycleManager {
     private void stubHotelDetailV1() {
         wireMockServer.stubFor(get(urlPathMatching("/v1/hotels/[0-9]+"))
                         .willReturn(aResponse().withTransformers("broker-hotel-detail")));
+    }
+
+    /** Hold/confirm do contrato v2 (ADR-005): respostas fixas. */
+    private void stubHoldV2() {
+        wireMockServer.stubFor(post(urlEqualTo("/v2/holds"))
+                        .willReturn(okJson("{\"holdId\":\"b6f5462e-ef49-4a23-863f-458125e8a53d\","
+                                        + "\"expiresAt\":\"2027-04-13T12:00:00Z\",\"nightsCount\":3}")));
+        wireMockServer.stubFor(post(urlPathMatching("/v2/holds/[^/]+/confirm"))
+                        .willReturn(okJson("{\"holdId\":\"b6f5462e-ef49-4a23-863f-458125e8a53d\","
+                                        + "\"status\":\"CONFIRMED\"}")));
     }
 
     private void stubSearchV1() {
