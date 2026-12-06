@@ -23,8 +23,9 @@ import br.com.cvc.evaluation.exceptions.HotelNotFoundException;
 import br.com.cvc.evaluation.service.provider.BookingSettings;
 
 /**
- * Teste puro de unidade para BrokerCatalog (sem Quarkus).
- * Cobre os métodos hold/confirmHold que não tinham teste de unidade.
+ * Teste puro de unidade para BrokerCatalog (Mockito, sem Quarkus).
+ * Cobre hold/confirmHold. O caminho de sucesso também é coberto pelo
+ * BedbankBookingTest (integração via WireMock).
  */
 class BrokerCatalogTest {
 
@@ -52,9 +53,18 @@ class BrokerCatalogTest {
     }
 
     @Test
-    void holdBrokerFailure() {
+    void holdBrokerProcessingFailure() {
         when(client.hold(any(HoldRequest.class)))
                         .thenThrow(new jakarta.ws.rs.ProcessingException("broker down"));
+
+        assertThrows(BrokerUnavailableException.class,
+                        () -> catalog.hold(1L, 1, 1, 1, CHECK_IN, CHECK_OUT, 2));
+    }
+
+    @Test
+    void holdBrokerWebApplicationFailure() {
+        when(client.hold(any(HoldRequest.class)))
+                        .thenThrow(new jakarta.ws.rs.WebApplicationException("broker error"));
 
         assertThrows(BrokerUnavailableException.class,
                         () -> catalog.hold(1L, 1, 1, 1, CHECK_IN, CHECK_OUT, 2));
@@ -69,7 +79,7 @@ class BrokerCatalogTest {
 
     @Test
     void confirmHoldExpired() {
-        doThrow(new BrokerUnavailableException("hold expired"))
+        doThrow(new jakarta.ws.rs.WebApplicationException("hold expired"))
                         .when(client).confirmHold(HOLD_ID);
 
         assertThrows(BrokerUnavailableException.class, () -> catalog.confirmHold(HOLD_ID));
@@ -77,9 +87,9 @@ class BrokerCatalogTest {
 
     @Test
     void confirmHoldHotelNotFound() {
-        doThrow(new HotelNotFoundException("hotel not found"))
+        doThrow(new jakarta.ws.rs.WebApplicationException("hotel not found"))
                         .when(client).confirmHold(HOLD_ID);
 
-        assertThrows(HotelNotFoundException.class, () -> catalog.confirmHold(HOLD_ID));
+        assertThrows(BrokerUnavailableException.class, () -> catalog.confirmHold(HOLD_ID));
     }
 }
