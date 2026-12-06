@@ -3,7 +3,6 @@ package br.com.cvc.evaluation.agency;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -13,18 +12,21 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 import br.com.cvc.evaluation.exceptions.InvalidRequestException;
+import io.quarkus.test.InjectMock;
+import io.quarkus.test.junit.QuarkusTest;
+import jakarta.inject.Inject;
 
 /**
- * Teste puro de unidade para TenantService (sem Quarkus).
- * Cobre authenticate() e a validação de duplicata de createTenant().
- *
- * <p>O caminho de sucesso de createTenant() chama {@code tenant.persist()}, que exige
- * Quarkus/EntityManager; esse caminho é coberto pelos testes de integração.</p>
+ * Teste do TenantService (QuarkusTest para captura de cobertura).
  */
+@QuarkusTest
 class TenantServiceUnitTest {
 
-    private final TenantRepository repository = mock(TenantRepository.class);
-    private final TenantService service = new TenantService(repository);
+    @InjectMock
+    TenantRepository repository;
+
+    @Inject
+    TenantService service;
 
     private static final String API_KEY_VALIDA = "chave-valida";
     private static final String API_KEY_INVALIDA = "chave-invalida";
