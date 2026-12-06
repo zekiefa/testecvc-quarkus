@@ -47,6 +47,7 @@ public class WireMockExtensions implements QuarkusTestResourceLifecycleManager {
         wireMockServer.stubFor(post(urlPathMatching("/v2/holds/[^/]+/confirm"))
                         .willReturn(okJson("{\"holdId\":\"b6f5462e-ef49-4a23-863f-458125e8a53d\","
                                         + "\"status\":\"CONFIRMED\"}")));
+        stubV2EndpointsStatic();
     }
 
     @Override
@@ -59,10 +60,11 @@ public class WireMockExtensions implements QuarkusTestResourceLifecycleManager {
         stubSearchV1();
         stubHotelDetailV1();
         stubHoldV2();
+        stubV2EndpointsStatic();
 
         return Map.of(
-                        "quarkus.rest-client.\"broker-v1\".url",
-                        wireMockServer.baseUrl());
+                        "quarkus.rest-client.\"broker-v1\".url", wireMockServer.baseUrl(),
+                        "quarkus.rest-client.\"broker-v2\".url", wireMockServer.baseUrl());
     }
 
     @Override
@@ -93,6 +95,25 @@ public class WireMockExtensions implements QuarkusTestResourceLifecycleManager {
         wireMockServer.stubFor(post(urlPathMatching("/v2/holds/[^/]+/confirm"))
                         .willReturn(okJson("{\"holdId\":\"b6f5462e-ef49-4a23-863f-458125e8a53d\","
                                         + "\"status\":\"CONFIRMED\"}")));
+    }
+
+    /** Stubs v2 (estático, para o reset). */
+    private static void stubV2EndpointsStatic() {
+        server().stubFor(get(urlPathEqualTo("/v2/search"))
+                        .willReturn(okJson("{\"cityCode\":\"serra-negra\",\"checkIn\":\"2027-04-10\","
+                                        + "\"checkOut\":\"2027-04-13\",\"adults\":1,\"children\":0,"
+                                        + "\"items\":[]}")));
+        server().stubFor(post(urlEqualTo("/v2/quotes"))
+                        .willReturn(okJson("{\"hotelId\":1,\"roomId\":1,\"ratePlanId\":1,"
+                                        + "\"checkIn\":\"2027-04-10\",\"checkOut\":\"2027-04-13\","
+                                        + "\"adults\":1,\"children\":0,\"currency\":\"BRL\","
+                                        + "\"totalAmount\":4050.00,\"nights\":[],"
+                                        + "\"quotedAt\":\"2027-04-10T12:00:00Z\","
+                                        + "\"expiresAt\":\"2027-04-13T12:00:00Z\",\"dataSource\":\"SEED\"}")));
+        server().stubFor(get(urlPathEqualTo("/v2/bookings"))
+                        .willReturn(okJson("[]")));
+        server().stubFor(get(urlPathEqualTo("/v2/invoices"))
+                        .willReturn(okJson("[]")));
     }
 
     private void stubSearchV1() {
