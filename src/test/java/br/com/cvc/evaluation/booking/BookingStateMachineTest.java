@@ -82,7 +82,7 @@ class BookingStateMachineTest {
     private static Booking sample() {
         final var checkIn = LocalDate.of(2026, 11, 10);
         return Booking.create("key-state", "usuario", 55, 1, checkIn, checkIn.plusDays(2), 1, 1, "BRL",
-                        new BigDecimal("2700.00"), new BigDecimal("324.00"), "BRL", null,
+                        new BigDecimal("2700.00"), new BigDecimal("324.00"), "BRL", null, null,
                         List.of(new NightlyRate("2026-11-10", new BigDecimal("900.00"), new BigDecimal("450.00")),
                                         new NightlyRate("2026-11-11", new BigDecimal("900.00"),
                                                         new BigDecimal("450.00"))));

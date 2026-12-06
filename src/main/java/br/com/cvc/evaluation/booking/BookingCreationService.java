@@ -99,6 +99,7 @@ public class BookingCreationService {
 
         // Modo bedbank: bloqueia estoque no broker antes de criar a reserva.
         UUID holdId = null;
+        UUID tenantId = null; // tenantId do nosso sistema; preenchido quando houver mapeamento com apiClientId do broker
         if (apiClientId != null) {
             final var hold = this.catalog.hold(apiClientId, request.hotelId(), request.roomId(),
                             request.ratePlanId(), request.checkIn(), request.checkOut(), 1);
@@ -118,6 +119,7 @@ public class BookingCreationService {
                         priced.commissionAmount(),
                         this.settings.currency(),
                         holdId,
+                        tenantId,
                         new ArrayList<>(priced.breakdown()));
 
         // Modo legado: segura as noites no inventário local.

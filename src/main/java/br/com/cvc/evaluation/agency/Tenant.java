@@ -50,6 +50,10 @@ public class Tenant extends PanacheEntityBase {
     @Column(name = "credit_limit_cents", nullable = false)
     public long creditLimitCents;
 
+    /** Dias de prazo de pagamento da fatura (default 30). */
+    @Column(name = "payment_terms_days", nullable = false)
+    public int paymentTermsDays;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 10)
     public Status status;
@@ -60,7 +64,8 @@ public class Tenant extends PanacheEntityBase {
 
     /** Fábrica com as invariantes básicas. */
     public static Tenant create(final String name, final String apiKeyHash,
-                    final String scopes, final int rateLimitPerMin, final long creditLimitCents) {
+                    final String scopes, final int rateLimitPerMin, final long creditLimitCents,
+                    final int paymentTermsDays) {
         if (name == null || name.isBlank()) {
             throw new IllegalArgumentException("name is required");
         }
@@ -73,6 +78,7 @@ public class Tenant extends PanacheEntityBase {
         tenant.scopes = scopes;
         tenant.rateLimitPerMin = rateLimitPerMin;
         tenant.creditLimitCents = creditLimitCents;
+        tenant.paymentTermsDays = paymentTermsDays;
         tenant.status = Status.ACTIVE;
         return tenant;
     }

@@ -43,7 +43,8 @@ public class TenantEndpoint {
         final var tenant = this.tenantService.createTenant(request.name(), apiKey,
                         request.scopes() != null ? request.scopes() : "read,write",
                         request.rateLimitPerMin() != null ? request.rateLimitPerMin() : 60,
-                        request.creditLimitCents() != null ? request.creditLimitCents() : 0);
+                        request.creditLimitCents() != null ? request.creditLimitCents() : 0,
+                        request.paymentTermsDays() != null ? request.paymentTermsDays() : 30);
 
         return Response.status(Response.Status.CREATED)
                         .entity(new TenantResponse(tenant.id, tenant.name, apiKey, tenant.scopes))
@@ -62,7 +63,7 @@ public class TenantEndpoint {
     }
 
     public record TenantRequest(String name, String scopes, Integer rateLimitPerMin,
-                    Long creditLimitCents) {
+                    Long creditLimitCents, Integer paymentTermsDays) {
     }
 
     public record TenantResponse(java.util.UUID id, String name, String apiKey, String scopes) {
