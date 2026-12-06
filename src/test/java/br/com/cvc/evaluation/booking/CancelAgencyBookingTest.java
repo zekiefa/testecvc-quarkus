@@ -40,6 +40,9 @@ class CancelAgencyBookingTest {
     @Inject
     br.com.cvc.evaluation.agency.TenantService tenantService;
 
+    @Inject
+    jakarta.persistence.EntityManager entityManager;
+
     private java.util.UUID newTenant() {
         return tenantService.createTenant("Cancel " + UUID.randomUUID(),
                         "chave-cancel-" + UUID.randomUUID(), "read", 60, 0L, 30).id;
@@ -84,10 +87,15 @@ class CancelAgencyBookingTest {
             final var managed = repository.findById(booking.id);
             managed.tenantId = tenantId;
             managed.commissionAmount = java.math.BigDecimal.valueOf(300);
-            managed.createdAt = java.time.Instant.now().minus(java.time.Duration.ofDays(30));
             managed.checkIn = java.time.LocalDate.now().plusDays(5);
             managed.checkOut = java.time.LocalDate.now().plusDays(8);
         });
+        // createdAt é @Column(updatable = false): só SQL nativo o altera.
+        QuarkusTransaction.requiringNew().run(() -> entityManager
+                        .createNativeQuery("UPDATE booking SET created_at = ?1 WHERE id = ?2")
+                        .setParameter(1, java.time.Instant.now().minus(java.time.Duration.ofDays(30)))
+                        .setParameter(2, booking.id)
+                        .executeUpdate());
 
         final var cancelled = service.cancelAgencyBooking(booking.id, tenantId);
 

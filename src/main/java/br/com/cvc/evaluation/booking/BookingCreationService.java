@@ -236,7 +236,7 @@ public class BookingCreationService {
         final var commissionAmount = booking.commissionAmount != null ? booking.commissionAmount : BigDecimal.ZERO;
 
         BigDecimal refundAmount;
-        if (now.isBefore(createdAt.plus(Duration.ofDays(7)))) {
+        if (now.isBefore(createdAt.plus(Duration.ofDays(this.settings.refundWindowDays())))) {
             // Janela de arrependimento (7 dias): reembolso total
             refundAmount = commissionAmount;
         } else {
