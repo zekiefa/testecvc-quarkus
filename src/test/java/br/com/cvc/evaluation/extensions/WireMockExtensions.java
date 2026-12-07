@@ -48,6 +48,7 @@ public class WireMockExtensions implements QuarkusTestResourceLifecycleManager {
                         .willReturn(okJson("{\"holdId\":\"b6f5462e-ef49-4a23-863f-458125e8a53d\","
                                         + "\"status\":\"CONFIRMED\"}")));
         stubV2EndpointsStatic();
+        stubAvailabilityV1();
     }
 
     @Override
@@ -61,6 +62,7 @@ public class WireMockExtensions implements QuarkusTestResourceLifecycleManager {
         stubHotelDetailV1();
         stubHoldV2();
         stubV2EndpointsStatic();
+        stubAvailabilityV1();
 
         return Map.of(
                         "quarkus.rest-client.\"broker-v1\".url", wireMockServer.baseUrl(),
@@ -95,6 +97,18 @@ public class WireMockExtensions implements QuarkusTestResourceLifecycleManager {
         wireMockServer.stubFor(post(urlPathMatching("/v2/holds/[^/]+/confirm"))
                         .willReturn(okJson("{\"holdId\":\"b6f5462e-ef49-4a23-863f-458125e8a53d\","
                                         + "\"status\":\"CONFIRMED\"}")));
+    }
+
+    /** Estoque v1 (M5.8): três noites com allotment 1. */
+    private static void stubAvailabilityV1() {
+        server().stubFor(get(urlPathEqualTo("/v1/availability"))
+                        .willReturn(okJson("{\"roomTypeId\":1,\"checkIn\":\"2027-04-10\","
+                                        + "\"checkOut\":\"2027-04-13\",\"minAllotment\":1,"
+                                        + "\"nights\":[{\"date\":\"2027-04-10\",\"allotment\":1,\"stopSell\":false},"
+                                        + "{\"date\":\"2027-04-11\",\"allotment\":1,\"stopSell\":false},"
+                                        + "{\"date\":\"2027-04-12\",\"allotment\":1,\"stopSell\":false}],"
+                                        + "\"updatedAt\":\"2027-04-10T12:00:00Z\","
+                                        + "\"staleAfter\":\"2027-04-10T12:15:00Z\",\"dataSource\":\"SEED\"}")));
     }
 
     /** Stubs v2 (estático, para o reset). */

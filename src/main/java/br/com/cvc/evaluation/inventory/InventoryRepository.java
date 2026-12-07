@@ -15,6 +15,14 @@ import jakarta.persistence.EntityManager;
  */
 @ApplicationScoped
 public class InventoryRepository {
+
+    /** Linha do espelho local de estoque. */
+    public record InventoryRow(Integer hotelId, Integer roomId, LocalDate stayDate,
+                    int capacity, int reserved) {
+        public int available() {
+            return capacity - reserved;
+        }
+    }
     private static final String HOTEL_ID = "hotelId";
     private static final String ROOM_ID = "roomId";
     private static final String STAY_DATE = "stayDate";
@@ -102,6 +110,21 @@ public class InventoryRepository {
             available.put((LocalDate) row[0], ((Number) row[1]).intValue());
         }
         return available;
+    }
+
+    /** Todas as linhas do espelho local, para a reconciliação (M5.8). */
+    public List<InventoryRow> findAllRows() {
+        @SuppressWarnings("unchecked")
+        final List<Object[]> rows = this.entityManager.createNativeQuery("""
+                        select hotel_id, room_id, stay_date, capacity, reserved from room_inventory
+                         order by hotel_id, room_id, stay_date
+                        """)
+                        .getResultList();
+        return rows.stream()
+                        .map(r -> new InventoryRow(((Number) r[0]).intValue(), ((Number) r[1]).intValue(),
+                                        (LocalDate) r[2], ((Number) r[3]).intValue(),
+                                        ((Number) r[4]).intValue()))
+                        .toList();
     }
 
     /** Limpeza entre testes: o inventário é estado global do banco, não da reserva. */
