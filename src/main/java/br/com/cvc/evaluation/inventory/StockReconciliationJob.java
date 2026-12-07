@@ -17,11 +17,14 @@ import io.quarkus.scheduler.Scheduled;
 public class StockReconciliationJob {
 
     private final StockReconciliationService service;
+    private final TenantHoldReconciliationService tenantService;
     private final boolean enabled;
 
     public StockReconciliationJob(final StockReconciliationService service,
+                    final TenantHoldReconciliationService tenantService,
                     @ConfigProperty(name = "stock.reconciliation.enabled", defaultValue = "true") final boolean enabled) {
         this.service = service;
+        this.tenantService = tenantService;
         this.enabled = enabled;
     }
 
@@ -31,5 +34,6 @@ public class StockReconciliationJob {
             return;
         }
         this.service.reconcile();
+        this.tenantService.reconcile();
     }
 }

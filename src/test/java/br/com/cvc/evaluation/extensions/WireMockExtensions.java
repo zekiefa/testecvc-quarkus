@@ -126,6 +126,8 @@ public class WireMockExtensions implements QuarkusTestResourceLifecycleManager {
                                         + "\"expiresAt\":\"2027-04-13T12:00:00Z\",\"dataSource\":\"SEED\"}")));
         server().stubFor(get(urlPathEqualTo("/v2/bookings"))
                         .willReturn(okJson("[]")));
+        server().stubFor(get(urlPathEqualTo("/v2/holds"))
+                        .willReturn(okJson("[]")));
         server().stubFor(get(urlPathEqualTo("/v2/invoices"))
                         .willReturn(okJson("[]")));
     }

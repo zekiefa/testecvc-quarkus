@@ -7,6 +7,7 @@ import br.com.cvc.evaluation.broker.dto.HoldRequest;
 import br.com.cvc.evaluation.broker.dto.HoldResponse;
 import br.com.cvc.evaluation.broker.dto.V2Booking;
 import br.com.cvc.evaluation.broker.dto.V2HoldConfirmResponse;
+import br.com.cvc.evaluation.broker.dto.V2HoldView;
 import br.com.cvc.evaluation.broker.dto.V2Invoice;
 import br.com.cvc.evaluation.broker.dto.V2QuoteRequest;
 import br.com.cvc.evaluation.broker.dto.V2QuoteResponse;
@@ -61,6 +62,17 @@ public interface BrokerV2Client {
     java.util.List<V2Booking> listBookings(@QueryParam("checkIn") LocalDate checkIn,
                     @QueryParam("checkOut") LocalDate checkOut,
                     @QueryParam("limit") Integer limit, @QueryParam("offset") Integer offset);
+
+    /**
+     * Lista os holds da agência (contrato v2). Com escopo admin, aceita consultar
+     * outra agência por {@code apiClientId} — caminho da reconciliação.
+     */
+    @GET
+    @Path("v2/holds")
+    java.util.List<V2HoldView> listHolds(@QueryParam("apiClientId") UUID apiClientId,
+                    @QueryParam("checkIn") LocalDate checkIn,
+                    @QueryParam("checkOut") LocalDate checkOut,
+                    @jakarta.ws.rs.HeaderParam("X-Api-Key") String apiKey);
 
     /** Lista faturas da agência autenticada (contrato v2). */
     @GET
