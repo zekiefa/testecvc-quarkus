@@ -5,7 +5,6 @@ import java.util.UUID;
 
 import br.com.cvc.evaluation.broker.dto.HoldRequest;
 import br.com.cvc.evaluation.broker.dto.HoldResponse;
-import br.com.cvc.evaluation.broker.dto.V2Booking;
 import br.com.cvc.evaluation.broker.dto.V2HoldConfirmResponse;
 import br.com.cvc.evaluation.broker.dto.V2HoldView;
 import br.com.cvc.evaluation.broker.dto.V2QuoteRequest;
@@ -55,11 +54,6 @@ public interface BrokerV2Client {
     @Path("v2/holds/{holdId}/confirm")
     V2HoldConfirmResponse confirmHold(@PathParam("holdId") UUID holdId);
 
-    /** Lista as reservas firmes (holds confirmados) da agência (contrato v2). */
-    @GET
-    @Path("v2/bookings")
-    java.util.List<V2Booking> listBookings(@QueryParam("checkIn") LocalDate checkIn,
-                    @QueryParam("checkOut") LocalDate checkOut);
 
     /**
      * Lista os holds da agência (contrato v2). Com escopo admin, aceita consultar

@@ -58,10 +58,6 @@ class BrokerV2ServiceTest {
         assertNotNull(service.confirmHold(holdId));
     }
 
-    @Test
-    void listBookingsShouldDelegate() {
-        assertNotNull(service.listBookings(null, null));
-    }
 
 
     // --- caminhos de erro (catch WebApplicationException) ---
@@ -115,16 +111,5 @@ class BrokerV2ServiceTest {
         }
     }
 
-    @Test
-    void listBookingsShouldMapBrokerError() {
-        WireMockExtensions.server().stubFor(get(urlPathEqualTo("/v2/bookings"))
-                        .willReturn(aResponse().withStatus(500)));
-        try {
-            assertThrows(jakarta.ws.rs.WebApplicationException.class,
-                            () -> service.listBookings(null, null));
-        } finally {
-            WireMockExtensions.resetToBaseStubs();
-        }
-    }
 
 }
