@@ -60,13 +60,9 @@ class BrokerV2ServiceTest {
 
     @Test
     void listBookingsShouldDelegate() {
-        assertNotNull(service.listBookings(null, null, null, null));
+        assertNotNull(service.listBookings(null, null));
     }
 
-    @Test
-    void listInvoicesShouldDelegate() {
-        assertNotNull(service.listInvoices(null, null, null));
-    }
 
     // --- caminhos de erro (catch WebApplicationException) ---
 
@@ -125,21 +121,10 @@ class BrokerV2ServiceTest {
                         .willReturn(aResponse().withStatus(500)));
         try {
             assertThrows(jakarta.ws.rs.WebApplicationException.class,
-                            () -> service.listBookings(null, null, null, null));
+                            () -> service.listBookings(null, null));
         } finally {
             WireMockExtensions.resetToBaseStubs();
         }
     }
 
-    @Test
-    void listInvoicesShouldMapBrokerError() {
-        WireMockExtensions.server().stubFor(get(urlPathEqualTo("/v2/invoices"))
-                        .willReturn(aResponse().withStatus(500)));
-        try {
-            assertThrows(jakarta.ws.rs.WebApplicationException.class,
-                            () -> service.listInvoices(null, null, null));
-        } finally {
-            WireMockExtensions.resetToBaseStubs();
-        }
-    }
 }

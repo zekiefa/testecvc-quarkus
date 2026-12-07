@@ -68,13 +68,9 @@ class V2BookingEndpointTest {
 
     @Test
     void listBookingsShouldDelegate() {
-        assertNotNull(endpoint.listBookings(null, null, null, null));
+        assertNotNull(endpoint.listBookings(null, null));
     }
 
-    @Test
-    void listInvoicesShouldDelegate() {
-        assertNotNull(endpoint.listInvoices(null, null, null));
-    }
 
     @Test
     void cancelShouldDelegate() {

@@ -8,7 +8,6 @@ import br.com.cvc.evaluation.broker.dto.HoldResponse;
 import br.com.cvc.evaluation.broker.dto.V2Booking;
 import br.com.cvc.evaluation.broker.dto.V2HoldConfirmResponse;
 import br.com.cvc.evaluation.broker.dto.V2HoldView;
-import br.com.cvc.evaluation.broker.dto.V2Invoice;
 import br.com.cvc.evaluation.broker.dto.V2QuoteRequest;
 import br.com.cvc.evaluation.broker.dto.V2QuoteResponse;
 import br.com.cvc.evaluation.broker.dto.V2SearchResponse;
@@ -56,12 +55,11 @@ public interface BrokerV2Client {
     @Path("v2/holds/{holdId}/confirm")
     V2HoldConfirmResponse confirmHold(@PathParam("holdId") UUID holdId);
 
-    /** Lista reservas da agência autenticada (contrato v2). */
+    /** Lista as reservas firmes (holds confirmados) da agência (contrato v2). */
     @GET
     @Path("v2/bookings")
     java.util.List<V2Booking> listBookings(@QueryParam("checkIn") LocalDate checkIn,
-                    @QueryParam("checkOut") LocalDate checkOut,
-                    @QueryParam("limit") Integer limit, @QueryParam("offset") Integer offset);
+                    @QueryParam("checkOut") LocalDate checkOut);
 
     /**
      * Lista os holds da agência (contrato v2). Com escopo admin, aceita consultar
@@ -74,9 +72,4 @@ public interface BrokerV2Client {
                     @QueryParam("checkOut") LocalDate checkOut,
                     @jakarta.ws.rs.HeaderParam("X-Api-Key") String apiKey);
 
-    /** Lista faturas da agência autenticada (contrato v2). */
-    @GET
-    @Path("v2/invoices")
-    java.util.List<V2Invoice> listInvoices(@QueryParam("month") String month,
-                    @QueryParam("limit") Integer limit, @QueryParam("offset") Integer offset);
 }
