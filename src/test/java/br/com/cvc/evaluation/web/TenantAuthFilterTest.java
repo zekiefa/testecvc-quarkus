@@ -44,7 +44,7 @@ class TenantAuthFilterTest {
 
     @Test
     void filterV2PathWithValidKeyPasses() throws Exception {
-        when(uriInfo.getPath()).thenReturn("v2/quotes");
+        when(uriInfo.getPath()).thenReturn("/v2/quotes");
         when(context.getUriInfo()).thenReturn(uriInfo);
         when(context.getHeaderString("X-Api-Key")).thenReturn("chave-valida");
         when(tenantService.authenticate("chave-valida")).thenReturn(new Tenant());
@@ -58,7 +58,7 @@ class TenantAuthFilterTest {
 
     @Test
     void filterV2PathWithInvalidKeyAborts() throws Exception {
-        when(uriInfo.getPath()).thenReturn("v2/quotes");
+        when(uriInfo.getPath()).thenReturn("/v2/quotes");
         when(context.getUriInfo()).thenReturn(uriInfo);
         when(context.getHeaderString("X-Api-Key")).thenReturn("chave-invalida");
         when(tenantService.authenticate("chave-invalida"))
@@ -71,7 +71,7 @@ class TenantAuthFilterTest {
 
     @Test
     void filterV2PathWithMissingKeyAborts() throws Exception {
-        when(uriInfo.getPath()).thenReturn("v2/quotes");
+        when(uriInfo.getPath()).thenReturn("/v2/quotes");
         when(context.getUriInfo()).thenReturn(uriInfo);
         when(context.getHeaderString("X-Api-Key")).thenReturn(null);
         when(tenantService.authenticate(null))
@@ -84,7 +84,7 @@ class TenantAuthFilterTest {
 
     @Test
     void filterTenantsPathSkipsAuth() throws Exception {
-        when(uriInfo.getPath()).thenReturn("v2/tenants");
+        when(uriInfo.getPath()).thenReturn("/v2/tenants");
         when(context.getUriInfo()).thenReturn(uriInfo);
 
         filter.filter(context);
@@ -94,7 +94,7 @@ class TenantAuthFilterTest {
 
     @Test
     void filterPathStartsWithV2IsTreatedAsBrokerPath() throws Exception {
-        when(uriInfo.getPath()).thenReturn("v2/quotes");
+        when(uriInfo.getPath()).thenReturn("/v2/quotes");
         when(context.getUriInfo()).thenReturn(uriInfo);
         when(context.getHeaderString("X-Api-Key")).thenReturn("chave");
         when(tenantService.authenticate("chave")).thenReturn(new Tenant());
@@ -103,5 +103,17 @@ class TenantAuthFilterTest {
 
         verify(context).getUriInfo();
         verify(context).getHeaderString("X-Api-Key");
+    }
+
+    @Test
+    void filterPathWithoutLeadingSlashIsNormalized() throws Exception {
+        when(uriInfo.getPath()).thenReturn("v2/quotes");
+        when(context.getUriInfo()).thenReturn(uriInfo);
+        when(context.getHeaderString("X-Api-Key")).thenReturn("chave");
+        when(tenantService.authenticate("chave")).thenReturn(new Tenant());
+
+        filter.filter(context);
+
+        verify(tenantService).authenticate("chave");
     }
 }
