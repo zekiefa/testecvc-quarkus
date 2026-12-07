@@ -31,9 +31,25 @@ public class BrokerV2Service {
     private static final Logger log = LoggerFactory.getLogger(BrokerV2Service.class);
 
     private final BrokerV2Client client;
+    private final String adminKey;
 
-    public BrokerV2Service(@RestClient final BrokerV2Client client) {
+    public BrokerV2Service(@RestClient final BrokerV2Client client,
+                    @org.eclipse.microprofile.config.inject.ConfigProperty(name = "broker.admin-key", defaultValue = "admin-key-dev") final String adminKey) {
         this.client = client;
+        this.adminKey = adminKey;
+    }
+
+    /**
+     * Holds de uma agência (reconciliação). Usa a chave admin do broker — o serviço
+     * não guarda a chave em claro das agências.
+     */
+    public java.util.List<br.com.cvc.evaluation.broker.dto.V2HoldView> listHolds(
+                    final UUID apiClientId, final LocalDate checkIn, final LocalDate checkOut) {
+        try {
+            return this.client.listHolds(apiClientId, checkIn, checkOut, this.adminKey);
+        } catch (final WebApplicationException e) {
+            throw toDomainException(e);
+        }
     }
 
     public V2SearchResponse search(final String cityCode, final LocalDate checkIn,
