@@ -59,6 +59,15 @@ public class InvoiceService {
         return invoice;
     }
 
+    /** Faturas do tenant; com {@code month} informado, filtra pelo mês. Somente leitura. */
+    public java.util.List<Invoice> listByTenant(final UUID tenantId, final String month) {
+        if (month != null && !month.isBlank()) {
+            final var invoice = this.invoiceRepository.findByTenantAndMonth(tenantId, month);
+            return invoice != null ? java.util.List.of(invoice) : java.util.List.of();
+        }
+        return this.invoiceRepository.findByTenant(tenantId);
+    }
+
     /**
      * Marca todas as faturas abertas com vencimento passado como OVERDUE.
      * Chamado periodicamente (job noturno) ou antes de permitir novos holds.</p>

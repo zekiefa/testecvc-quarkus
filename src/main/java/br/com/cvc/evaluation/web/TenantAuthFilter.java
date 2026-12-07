@@ -25,10 +25,13 @@ public class TenantAuthFilter implements ContainerRequestFilter {
 
     private final TenantService tenantService;
     private final TenantRateLimiter rateLimiter;
+    private final TenantContext tenantContext;
 
-    public TenantAuthFilter(final TenantService tenantService, final TenantRateLimiter rateLimiter) {
+    public TenantAuthFilter(final TenantService tenantService, final TenantRateLimiter rateLimiter,
+                    final TenantContext tenantContext) {
         this.tenantService = tenantService;
         this.rateLimiter = rateLimiter;
+        this.tenantContext = tenantContext;
     }
 
     @Override
@@ -58,6 +61,9 @@ public class TenantAuthFilter implements ContainerRequestFilter {
                             .header("Retry-After", "60")
                             .entity("{\"type\":\"rate_limited\",\"detail\":\"rate limit exceeded\"}")
                             .build());
+            return;
         }
+
+        this.tenantContext.set(tenant);
     }
 }
