@@ -6,7 +6,6 @@ import java.util.UUID;
 
 import br.com.cvc.evaluation.broker.dto.HoldRequest;
 import br.com.cvc.evaluation.broker.dto.HoldResponse;
-import br.com.cvc.evaluation.broker.dto.V2Booking;
 import br.com.cvc.evaluation.broker.dto.V2HoldConfirmResponse;
 import br.com.cvc.evaluation.broker.dto.V2QuoteRequest;
 import br.com.cvc.evaluation.broker.dto.V2QuoteResponse;
@@ -80,14 +79,6 @@ public class BrokerV2Service {
     public V2HoldConfirmResponse confirmHold(final UUID holdId) {
         try {
             return this.client.confirmHold(holdId);
-        } catch (final WebApplicationException e) {
-            throw toDomainException(e);
-        }
-    }
-
-    public List<V2Booking> listBookings(final LocalDate checkIn, final LocalDate checkOut) {
-        try {
-            return this.client.listBookings(checkIn, checkOut);
         } catch (final WebApplicationException e) {
             throw toDomainException(e);
         }
