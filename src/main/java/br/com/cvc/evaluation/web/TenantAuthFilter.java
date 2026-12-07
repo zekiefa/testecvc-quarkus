@@ -15,8 +15,7 @@ import br.com.cvc.evaluation.agency.TenantService;
  * Filtro de autenticação por API key para endpoints do bedbank v2 (ADR-005).
  *
  * <p>Intercepta requisições para caminhos {@code /v2/*}, valida o header {@code X-Api-Key}
- * contra o hash SHA-256 armazenado e armazena o tenant autenticado no contexto da
- * requisição para uso posterior pelos recursos.</p>
+ * contra o hash SHA-256 armazenado e aplica o rate limit da agência (M5.7).</p>
  */
 @Provider
 @ApplicationScoped
@@ -25,25 +24,39 @@ public class TenantAuthFilter implements ContainerRequestFilter {
     private static final String API_KEY_HEADER = "X-Api-Key";
 
     private final TenantService tenantService;
+    private final TenantRateLimiter rateLimiter;
 
-    public TenantAuthFilter(final TenantService tenantService) {
+    public TenantAuthFilter(final TenantService tenantService, final TenantRateLimiter rateLimiter) {
         this.tenantService = tenantService;
+        this.rateLimiter = rateLimiter;
     }
 
     @Override
     public void filter(final ContainerRequestContext requestContext) throws IOException {
-        final var path = requestContext.getUriInfo().getPath();
-        // /v2/tenants é o bootstrap: cria a agência que terá a API key.
-        if (path == null || !path.startsWith("v2/") || path.startsWith("v2/tenants")) {
+        final var raw = requestContext.getUriInfo().getPath();
+        // O container entrega o path com barra inicial (/v2/search); normaliza.
+        final var path = raw == null ? "" : (raw.startsWith("/") ? raw.substring(1) : raw);
+        // v2/tenants é o bootstrap: cria a agência que terá a API key.
+        if (!path.startsWith("v2/") || path.startsWith("v2/tenants")) {
             return;
         }
 
         final var apiKey = requestContext.getHeaderString(API_KEY_HEADER);
+        final br.com.cvc.evaluation.agency.Tenant tenant;
         try {
-            this.tenantService.authenticate(apiKey);
+            tenant = this.tenantService.authenticate(apiKey);
         } catch (final Exception e) {
             requestContext.abortWith(Response.status(Response.Status.UNAUTHORIZED)
                             .entity("{\"type\":\"unauthorized\",\"detail\":\"" + e.getMessage() + "\"}")
+                            .build());
+            return;
+        }
+
+        final var allowed = this.rateLimiter.tryAcquire(tenant.id, tenant.rateLimitPerMin);
+        if (!allowed) {
+            requestContext.abortWith(Response.status(429)
+                            .header("Retry-After", "60")
+                            .entity("{\"type\":\"rate_limited\",\"detail\":\"rate limit exceeded\"}")
                             .build());
         }
     }

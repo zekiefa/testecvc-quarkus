@@ -3,7 +3,6 @@ package br.com.cvc.evaluation.agency;
 import java.security.SecureRandom;
 
 import jakarta.enterprise.context.RequestScoped;
-import jakarta.inject.Inject;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.core.Response;
@@ -23,11 +22,13 @@ public class TenantEndpoint {
 
     private static final SecureRandom RANDOM = new SecureRandom();
 
-    @Inject
-    TenantService tenantService;
+    private final TenantService tenantService;
+    private final TenantSettings tenantSettings;
 
-    @Inject
-    TenantSettings tenantSettings;
+    public TenantEndpoint(final TenantService tenantService, final TenantSettings tenantSettings) {
+        this.tenantService = tenantService;
+        this.tenantSettings = tenantSettings;
+    }
 
     /**
      * Cria uma agência e devolve a API key em claro **apenas nesta resposta**.
