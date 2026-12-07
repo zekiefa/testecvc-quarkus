@@ -7,6 +7,7 @@ import br.com.cvc.evaluation.broker.dto.BrokerHotelDetail;
 import br.com.cvc.evaluation.broker.dto.BrokerQuote;
 import br.com.cvc.evaluation.broker.dto.BrokerQuoteRequest;
 import br.com.cvc.evaluation.broker.dto.BrokerSearchResponse;
+import br.com.cvc.evaluation.broker.dto.AvailabilitySnapshot;
 import br.com.cvc.evaluation.broker.dto.HoldRequest;
 import br.com.cvc.evaluation.broker.dto.HoldResponse;
 import jakarta.ws.rs.GET;
@@ -43,6 +44,13 @@ public interface BrokerQuoteClient {
                     @QueryParam("checkOut") LocalDate checkOut,
                     @QueryParam("adults") int adults,
                     @QueryParam("children") int children);
+
+    /** Estoque publicado do quarto no período (contrato v1). */
+    @GET
+    @Path("v1/availability")
+    AvailabilitySnapshot availability(@QueryParam("roomTypeId") long roomTypeId,
+                    @QueryParam("checkIn") LocalDate checkIn,
+                    @QueryParam("checkOut") LocalDate checkOut);
 
     /** Bloqueia allotment por noite por um TTL (hold/confirm, ADR-005). */
     @POST

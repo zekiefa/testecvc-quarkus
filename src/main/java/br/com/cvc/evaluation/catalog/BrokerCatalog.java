@@ -9,6 +9,7 @@ import br.com.cvc.evaluation.broker.BrokerQuoteClient;
 import br.com.cvc.evaluation.broker.dto.BrokerHotelDetail;
 import br.com.cvc.evaluation.broker.dto.BrokerQuoteRequest;
 import br.com.cvc.evaluation.broker.dto.BrokerSearchResponse;
+import br.com.cvc.evaluation.broker.dto.AvailabilitySnapshot;
 import br.com.cvc.evaluation.broker.dto.HoldRequest;
 import br.com.cvc.evaluation.broker.dto.HoldResponse;
 import br.com.cvc.evaluation.exceptions.BrokerUnavailableException;
@@ -151,6 +152,23 @@ public class BrokerCatalog {
                 case 409 -> new RateUnavailableException("Broker has no rate for some night in the period");
                 default -> new BrokerUnavailableException("Broker failed: " + e.getMessage());
             };
+        } catch (final ProcessingException e) {
+            throw new BrokerUnavailableException("Broker unreachable: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Estoque publicado do quarto no período. Falha do broker vira {@code 503}.
+     */
+    public AvailabilitySnapshot availability(final Integer roomId, final LocalDate checkIn,
+                    final LocalDate checkOut) {
+        try {
+            return this.quoteClient.availability(roomId.longValue(), checkIn, checkOut);
+        } catch (final WebApplicationException e) {
+            if (e.getResponse() != null && e.getResponse().getStatus() == 404) {
+                throw new HotelNotFoundException("Room not found: " + roomId);
+            }
+            throw new BrokerUnavailableException("Broker failed: " + e.getMessage());
         } catch (final ProcessingException e) {
             throw new BrokerUnavailableException("Broker unreachable: " + e.getMessage());
         }
