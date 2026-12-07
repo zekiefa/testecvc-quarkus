@@ -38,10 +38,16 @@ public class V2BookingEndpoint {
 
     private final BrokerV2Service service;
     private final BookingCreationService bookingService;
+    private final br.com.cvc.evaluation.agency.InvoiceService invoiceService;
+    private final br.com.cvc.evaluation.web.TenantContext tenantContext;
 
-    public V2BookingEndpoint(final BrokerV2Service service, final BookingCreationService bookingService) {
+    public V2BookingEndpoint(final BrokerV2Service service, final BookingCreationService bookingService,
+                    final br.com.cvc.evaluation.agency.InvoiceService invoiceService,
+                    final br.com.cvc.evaluation.web.TenantContext tenantContext) {
         this.service = service;
         this.bookingService = bookingService;
+        this.invoiceService = invoiceService;
+        this.tenantContext = tenantContext;
     }
 
     @GET
@@ -86,6 +92,21 @@ public class V2BookingEndpoint {
         return this.service.listBookings(checkIn, checkOut);
     }
 
+
+    /**
+     * Faturas da agência autenticada. Lê do nosso {@link InvoiceService}; o broker não
+     * emite faturas.
+     */
+    @GET
+    @Path("/invoices")
+    @RolesAllowed("user")
+    public java.util.List<br.com.cvc.evaluation.agency.InvoiceResponse> listInvoices(
+                    @QueryParam("month") final String month) {
+        final var tenant = this.tenantContext.require();
+        return this.invoiceService.listByTenant(tenant.id, month).stream()
+                        .map(br.com.cvc.evaluation.agency.InvoiceResponse::from)
+                        .toList();
+    }
 
     @DELETE
     @Path("/bookings/{id}/cancel")
