@@ -7,7 +7,6 @@ import java.util.UUID;
 import br.com.cvc.evaluation.broker.BrokerV2Service;
 import br.com.cvc.evaluation.broker.dto.HoldRequest;
 import br.com.cvc.evaluation.broker.dto.HoldResponse;
-import br.com.cvc.evaluation.broker.dto.V2Booking;
 import br.com.cvc.evaluation.broker.dto.V2HoldConfirmResponse;
 import br.com.cvc.evaluation.broker.dto.V2QuoteRequest;
 import br.com.cvc.evaluation.broker.dto.V2QuoteResponse;
@@ -40,14 +39,17 @@ public class V2BookingEndpoint {
     private final BookingCreationService bookingService;
     private final br.com.cvc.evaluation.agency.InvoiceService invoiceService;
     private final br.com.cvc.evaluation.web.TenantContext tenantContext;
+    private final br.com.cvc.evaluation.booking.BookingRepository bookingRepository;
 
     public V2BookingEndpoint(final BrokerV2Service service, final BookingCreationService bookingService,
                     final br.com.cvc.evaluation.agency.InvoiceService invoiceService,
-                    final br.com.cvc.evaluation.web.TenantContext tenantContext) {
+                    final br.com.cvc.evaluation.web.TenantContext tenantContext,
+                    final br.com.cvc.evaluation.booking.BookingRepository bookingRepository) {
         this.service = service;
         this.bookingService = bookingService;
         this.invoiceService = invoiceService;
         this.tenantContext = tenantContext;
+        this.bookingRepository = bookingRepository;
     }
 
     @GET
@@ -84,12 +86,21 @@ public class V2BookingEndpoint {
         return this.service.confirmHold(holdId);
     }
 
+    /**
+     * Reservas da agência autenticada, do nosso domínio (preço, comissão, reembolso,
+     * status nosso). O holdId do broker não é exposto: é detalhe interno.
+     */
     @GET
     @Path("/bookings")
     @RolesAllowed("user")
-    public List<V2Booking> listBookings(@QueryParam("checkIn") final LocalDate checkIn,
-                    @QueryParam("checkOut") final LocalDate checkOut) {
-        return this.service.listBookings(checkIn, checkOut);
+    public java.util.List<br.com.cvc.evaluation.booking.dto.BookingResponse> listBookings(
+                    @QueryParam("checkIn") final LocalDate checkIn,
+                    @QueryParam("checkOut") final LocalDate checkOut,
+                    @QueryParam("status") final br.com.cvc.evaluation.booking.BookingStatus status) {
+        final var tenant = this.tenantContext.require();
+        return this.bookingRepository.findByTenant(tenant.id, checkIn, checkOut, status).stream()
+                        .map(br.com.cvc.evaluation.booking.dto.BookingResponse::from)
+                        .toList();
     }
 
 

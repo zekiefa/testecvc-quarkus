@@ -20,6 +20,31 @@ public class BookingRepository implements PanacheRepositoryBase<Booking, UUID> {
         return findByIdOptional(id);
     }
 
+    /**
+     * Reservas do tenant, com filtros opcionais de período (checkIn) e status.
+     * Somente leitura: o endpoint v2 da agência.
+     */
+    public List<Booking> findByTenant(final UUID tenantId, final LocalDate checkIn,
+                    final LocalDate checkOut, final BookingStatus status) {
+        final var query = new StringBuilder("tenantId = ?1");
+        final var params = new java.util.ArrayList<Object>();
+        params.add(tenantId);
+        if (checkIn != null) {
+            query.append(" and checkIn >= ?").append(params.size() + 1);
+            params.add(checkIn);
+        }
+        if (checkOut != null) {
+            query.append(" and checkOut <= ?").append(params.size() + 1);
+            params.add(checkOut);
+        }
+        if (status != null) {
+            query.append(" and status = ?").append(params.size() + 1);
+            params.add(status);
+        }
+        query.append(" order by checkIn desc");
+        return find(query.toString(), params.toArray()).list();
+    }
+
     public List<Booking> findByHotelAndRoom(final Integer hotelId, final Integer roomId) {
         return list("hotelId = ?1 and roomId = ?2 order by checkIn", hotelId, roomId);
     }

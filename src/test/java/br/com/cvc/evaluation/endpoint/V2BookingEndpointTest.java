@@ -66,10 +66,6 @@ class V2BookingEndpointTest {
                         UUID.fromString("b6f5462e-ef49-4a23-863f-458125e8a53d")));
     }
 
-    @Test
-    void listBookingsShouldDelegate() {
-        assertNotNull(endpoint.listBookings(null, null));
-    }
 
 
     @Test
