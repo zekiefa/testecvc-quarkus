@@ -8,7 +8,6 @@ import br.com.cvc.evaluation.broker.dto.HoldRequest;
 import br.com.cvc.evaluation.broker.dto.HoldResponse;
 import br.com.cvc.evaluation.broker.dto.V2Booking;
 import br.com.cvc.evaluation.broker.dto.V2HoldConfirmResponse;
-import br.com.cvc.evaluation.broker.dto.V2Invoice;
 import br.com.cvc.evaluation.broker.dto.V2QuoteRequest;
 import br.com.cvc.evaluation.broker.dto.V2QuoteResponse;
 import br.com.cvc.evaluation.broker.dto.V2SearchResponse;
@@ -86,19 +85,9 @@ public class BrokerV2Service {
         }
     }
 
-    public List<V2Booking> listBookings(final LocalDate checkIn, final LocalDate checkOut,
-                    final Integer limit, final Integer offset) {
+    public List<V2Booking> listBookings(final LocalDate checkIn, final LocalDate checkOut) {
         try {
-            return this.client.listBookings(checkIn, checkOut, limit, offset);
-        } catch (final WebApplicationException e) {
-            throw toDomainException(e);
-        }
-    }
-
-    public List<V2Invoice> listInvoices(final String month, final Integer limit,
-                    final Integer offset) {
-        try {
-            return this.client.listInvoices(month, limit, offset);
+            return this.client.listBookings(checkIn, checkOut);
         } catch (final WebApplicationException e) {
             throw toDomainException(e);
         }

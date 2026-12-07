@@ -9,7 +9,6 @@ import br.com.cvc.evaluation.broker.dto.HoldRequest;
 import br.com.cvc.evaluation.broker.dto.HoldResponse;
 import br.com.cvc.evaluation.broker.dto.V2Booking;
 import br.com.cvc.evaluation.broker.dto.V2HoldConfirmResponse;
-import br.com.cvc.evaluation.broker.dto.V2Invoice;
 import br.com.cvc.evaluation.broker.dto.V2QuoteRequest;
 import br.com.cvc.evaluation.broker.dto.V2QuoteResponse;
 import br.com.cvc.evaluation.broker.dto.V2SearchResponse;
@@ -83,20 +82,10 @@ public class V2BookingEndpoint {
     @Path("/bookings")
     @RolesAllowed("user")
     public List<V2Booking> listBookings(@QueryParam("checkIn") final LocalDate checkIn,
-                    @QueryParam("checkOut") final LocalDate checkOut,
-                    @QueryParam("limit") final Integer limit,
-                    @QueryParam("offset") final Integer offset) {
-        return this.service.listBookings(checkIn, checkOut, limit, offset);
+                    @QueryParam("checkOut") final LocalDate checkOut) {
+        return this.service.listBookings(checkIn, checkOut);
     }
 
-    @GET
-    @Path("/invoices")
-    @RolesAllowed("user")
-    public List<V2Invoice> listInvoices(@QueryParam("month") final String month,
-                    @QueryParam("limit") final Integer limit,
-                    @QueryParam("offset") final Integer offset) {
-        return this.service.listInvoices(month, limit, offset);
-    }
 
     @DELETE
     @Path("/bookings/{id}/cancel")
