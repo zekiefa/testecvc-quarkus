@@ -49,7 +49,8 @@ class BrokerCatalogBranchesTest {
                         .willReturn(aResponse().withStatus(200)
                                         .withHeader("Content-Type", "application/json")
                                         .withBody("{\"cityCode\":\"serra-negra\",\"checkIn\":\"2027-04-10\","
-                                                        + "\"checkOut\":\"2027-04-13\",\"hotels\":null}")));
+                                                        + "\"checkOut\":\"2027-04-13\",\"adults\":1,\"children\":0,"
+                                                        + "\"hotels\":null}")));
 
         final var result = catalog.search("serra-negra", CHECK_IN, CHECK_OUT, 1, 0);
 
