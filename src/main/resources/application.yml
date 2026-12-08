@@ -1,9 +1,8 @@
 quarkus:
-  # Contrato publicado em /q/openapi (json ou yaml)
+  # Contrato publicado em /q/openapi: openapi/service-v2.yaml (contrato-first).
+  # O titulo/versao vem do proprio arquivo, nao daqui.
   smallrye-openapi:
-    info-title: Testecvc Hotel Booking API
-    info-version: 1.0.0
-    info-description: Consulta de hoteis, disponibilidade e reservas com JWT.
+    path: /q/openapi
 
   rest-client:
     # contrato v1: cotacao usada pela reserva (repo testecvc-broker-quarkus)
@@ -69,6 +68,10 @@ smallrye:
         location: ${JWT_SIGN_KEY_LOCATION:jwt/privateKey.pem}
 
 mp:
+  # O contrato estatico (openapi/service-v2.yaml) e a fonte; nada e gerado por anotacao.
+  openapi:
+    scan:
+      disable: true
   jwt:
     verify:
       issuer: testecvc

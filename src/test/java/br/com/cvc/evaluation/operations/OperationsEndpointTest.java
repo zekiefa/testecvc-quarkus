@@ -33,19 +33,24 @@ class OperationsEndpointTest {
     }
 
     @Test
-    void openapiExposesTheBookingContract() {
+    void openapiExposesTheHandWrittenV2Contract() {
+        // Contrato-first: /q/openapi serve openapi/service-v2.yaml (scan desabilitado).
         given().when().get("/q/openapi?format=json")
                         .then().statusCode(HttpStatus.SC_OK)
-                        .body("info.title", is("Testecvc Hotel Booking API"))
-                        .body("paths", hasKey("/api/v1/bookings"))
-                        .body("paths", hasKey("/api/v1/bookings/{id}/cancel"))
-                        .body("paths", hasKey("/api/v1/hotels/{id}/availability"));
+                        .body("info.title", org.hamcrest.Matchers.containsString("Bedbank"))
+                        .body("paths", hasKey("/v2/bookings"))
+                        .body("paths", hasKey("/v2/bookings/{id}/cancel"))
+                        .body("paths", hasKey("/v2/invoices"))
+                        .body("paths", hasKey("/v2/holds"));
     }
 
     @Test
     void metricsExposeHttpRequests() {
-        // uma chamada antes, para haver amostra de requisição
-        given().when().get("/q/health");
+        // uma chamada de negócio antes: gera amostra em http_server_requests
+        // (endpoints operacionais como /q/health não entram na métrica).
+        given().contentType("application/json")
+                        .body("{\"name\":\"metricas " + java.util.UUID.randomUUID() + "\"}")
+                        .when().post("/v2/tenants");
 
         given().when().get("/q/metrics")
                         .then().statusCode(HttpStatus.SC_OK)
