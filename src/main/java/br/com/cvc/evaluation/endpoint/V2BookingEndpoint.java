@@ -13,7 +13,6 @@ import br.com.cvc.evaluation.broker.dto.V2QuoteResponse;
 import br.com.cvc.evaluation.broker.dto.V2SearchResponse;
 import br.com.cvc.evaluation.booking.BookingCreationService;
 import br.com.cvc.evaluation.booking.dto.BookingResponse;
-import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
@@ -54,7 +53,6 @@ public class V2BookingEndpoint {
 
     @GET
     @Path("/search")
-    @RolesAllowed("user")
     public V2SearchResponse search(@QueryParam("cityCode") final String cityCode,
                     @QueryParam("checkIn") final LocalDate checkIn,
                     @QueryParam("checkOut") final LocalDate checkOut,
@@ -67,21 +65,18 @@ public class V2BookingEndpoint {
 
     @POST
     @Path("/quotes")
-    @RolesAllowed("user")
     public V2QuoteResponse quote(final V2QuoteRequest request) {
         return this.service.quote(request);
     }
 
     @POST
     @Path("/holds")
-    @RolesAllowed("user")
     public HoldResponse hold(final HoldRequest request) {
         return this.service.hold(request);
     }
 
     @POST
     @Path("/holds/{holdId}/confirm")
-    @RolesAllowed("user")
     public V2HoldConfirmResponse confirmHold(@PathParam("holdId") final UUID holdId) {
         return this.service.confirmHold(holdId);
     }
@@ -92,7 +87,6 @@ public class V2BookingEndpoint {
      */
     @GET
     @Path("/bookings")
-    @RolesAllowed("user")
     public java.util.List<br.com.cvc.evaluation.booking.dto.BookingResponse> listBookings(
                     @QueryParam("checkIn") final LocalDate checkIn,
                     @QueryParam("checkOut") final LocalDate checkOut,
@@ -110,7 +104,6 @@ public class V2BookingEndpoint {
      */
     @GET
     @Path("/invoices")
-    @RolesAllowed("user")
     public java.util.List<br.com.cvc.evaluation.agency.InvoiceResponse> listInvoices(
                     @QueryParam("month") final String month) {
         final var tenant = this.tenantContext.require();
@@ -121,7 +114,6 @@ public class V2BookingEndpoint {
 
     @DELETE
     @Path("/bookings/{id}/cancel")
-    @RolesAllowed("user")
     public BookingResponse cancel(@PathParam("id") final UUID bookingId,
                     @QueryParam("tenantId") final UUID tenantId) {
         final var cancelled = this.bookingService.cancelAgencyBooking(bookingId, tenantId);

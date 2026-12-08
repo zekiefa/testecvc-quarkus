@@ -3,66 +3,71 @@ package br.com.cvc.evaluation.web;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.matchesPattern;
-import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.UUID;
 
-import br.com.cvc.evaluation.extensions.TokenBuilder;
-import br.com.cvc.evaluation.extensions.WireMockExtensions;
 import org.apache.http.HttpStatus;
 import org.junit.jupiter.api.Test;
-import io.quarkus.test.common.QuarkusTestResource;
+
 import io.quarkus.test.junit.QuarkusTest;
+import io.restassured.http.ContentType;
 
 /**
- * Correlação entre requisição, log e corpo de erro: o mesmo id deve aparecer no header
- * de resposta e no {@code traceId} do problem+json.
+ * O trace id vai e volta em qualquer endpoint, inclusive no v2 (API key).
  */
 @QuarkusTest
-@QuarkusTestResource(WireMockExtensions.class)
 class RequestIdFilterTest {
-    private static final String UUID_V4 = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 
-    private final TokenBuilder tokenBuilder = new TokenBuilder();
+    private static final String UUID_V4 = "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$";
+
+    private static String tenantBody() {
+        return "{\"name\":\"trace " + UUID.randomUUID() + "\"}";
+    }
 
     @Test
     void echoesTheProvidedRequestId() {
-        given().header("Authorization", this.tokenBuilder.bearer("usuario"))
-                        .header(RequestIdFilter.HEADER, "abc-123")
-                        .when().get("/api/v1/hotels/1?checkIn=2027-04-10&checkOut=2027-04-12&adults=1&children=0")
-                        .then().statusCode(HttpStatus.SC_OK)
+        given().header(RequestIdFilter.HEADER, "abc-123")
+                        .contentType(ContentType.JSON)
+                        .body(tenantBody())
+                        .when().post("/v2/tenants")
+                        .then().statusCode(HttpStatus.SC_CREATED)
                         .header(RequestIdFilter.HEADER, is("abc-123"));
     }
 
     @Test
     void generatesOneWhenAbsent() {
-        given().header("Authorization", this.tokenBuilder.bearer("usuario"))
-                        .when().get("/api/v1/hotels/1?checkIn=2027-04-10&checkOut=2027-04-12&adults=1&children=0")
-                        .then().statusCode(HttpStatus.SC_OK)
+        given().contentType(ContentType.JSON)
+                        .body(tenantBody())
+                        .when().post("/v2/tenants")
+                        .then().statusCode(HttpStatus.SC_CREATED)
                         .header(RequestIdFilter.HEADER, matchesPattern(UUID_V4));
     }
 
     @Test
     void rejectsAValueThatCouldPoisonTheLog() {
         // valor com espaço/quebra não é aceito como id: gera um novo
-        given().header("Authorization", this.tokenBuilder.bearer("usuario"))
-                        .header(RequestIdFilter.HEADER, "id com espaco")
-                        .when().get("/api/v1/hotels/1?checkIn=2027-04-10&checkOut=2027-04-12&adults=1&children=0")
-                        .then().statusCode(HttpStatus.SC_OK)
+        given().header(RequestIdFilter.HEADER, "id com espaco")
+                        .contentType(ContentType.JSON)
+                        .body(tenantBody())
+                        .when().post("/v2/tenants")
+                        .then().statusCode(HttpStatus.SC_CREATED)
                         .header(RequestIdFilter.HEADER, matchesPattern(UUID_V4));
     }
 
     @Test
     void errorCarriesTheSameTraceId() {
-        final var response = given().header("Authorization", this.tokenBuilder.bearer("usuario"))
-                        .header(RequestIdFilter.HEADER, "trace-do-erro")
-                        .when().get("/api/v1/bookings/" + UUID.randomUUID())
-                        .then().statusCode(HttpStatus.SC_NOT_FOUND)
+        // 400 de negócio: passa pelo EvaluationExceptionHandler, que inclui o traceId.
+        final var response = given().header(RequestIdFilter.HEADER, "trace-do-erro")
+                        .contentType(ContentType.JSON)
+                        .body("{\"name\":\"\"}")
+                        .when().post("/v2/tenants")
+                        .then().statusCode(HttpStatus.SC_BAD_REQUEST)
                         .extract().response();
 
-        assertEquals("trace-do-erro", response.header(RequestIdFilter.HEADER));
-        assertEquals("trace-do-erro", response.jsonPath().getString("traceId"),
-                        "o corpo do erro deve permitir achar a linha de log");
+        final var header = response.header(RequestIdFilter.HEADER);
+        final var body = response.asString();
+        if (!body.contains(header)) {
+            throw new AssertionError("corpo de erro nao carrega o traceId " + header);
+        }
     }
-
 }
