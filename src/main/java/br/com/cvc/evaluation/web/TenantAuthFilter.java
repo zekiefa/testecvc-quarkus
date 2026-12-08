@@ -4,6 +4,8 @@ import java.io.IOException;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import jakarta.annotation.Priority;
+import jakarta.ws.rs.Priorities;
 import jakarta.ws.rs.container.ContainerRequestContext;
 import jakarta.ws.rs.container.ContainerRequestFilter;
 import jakarta.ws.rs.core.Response;
@@ -19,6 +21,7 @@ import br.com.cvc.evaluation.agency.TenantService;
  */
 @Provider
 @ApplicationScoped
+@Priority(Priorities.AUTHENTICATION)
 public class TenantAuthFilter implements ContainerRequestFilter {
 
     private static final String API_KEY_HEADER = "X-Api-Key";
@@ -50,7 +53,9 @@ public class TenantAuthFilter implements ContainerRequestFilter {
             tenant = this.tenantService.authenticate(apiKey);
         } catch (final Exception e) {
             requestContext.abortWith(Response.status(Response.Status.UNAUTHORIZED)
-                            .entity("{\"type\":\"unauthorized\",\"detail\":\"" + e.getMessage() + "\"}")
+                            .type("application/problem+json")
+                            .entity("{\"type\":\"unauthorized\",\"title\":\"Unauthorized\","
+                                            + "\"status\":401,\"detail\":\"" + e.getMessage() + "\"}")
                             .build());
             return;
         }
@@ -59,7 +64,9 @@ public class TenantAuthFilter implements ContainerRequestFilter {
         if (!allowed) {
             requestContext.abortWith(Response.status(429)
                             .header("Retry-After", "60")
-                            .entity("{\"type\":\"rate_limited\",\"detail\":\"rate limit exceeded\"}")
+                            .type("application/problem+json")
+                            .entity("{\"type\":\"rate_limited\",\"title\":\"Too Many Requests\","
+                                            + "\"status\":429,\"detail\":\"rate limit exceeded\"}")
                             .build());
             return;
         }
