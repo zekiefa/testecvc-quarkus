@@ -28,7 +28,7 @@
 
 | Dimensão | Definição |
 |---|---|
-| Quem usa | Cliente HTTP autenticado por JWT (role `user`). Futuramente um **agente de IA** como cliente de primeira classe, via contrato OpenAPI. E, no modelo bedbank, **agência via `X-Api-Key`** (contrato v2). |
+| Quem usa | **Agência B2B** autenticada por `X-Api-Key` (contrato v2, ADR-005). O v1 (JWT de usuário) foi descontinuado. |
 | Como é acionado | Requisições HTTP síncronas (REST/JSON). Sem filas, sem jobs assíncronos nesta fase. |
 | Natureza dos dados | **Volátil e externo:** catálogo e tarifas do broker (leitura). **Durável e nosso:** reservas, inventário, usuários, eventos de reserva (PostgreSQL). |
 | Fronteira do sistema | Busca e detalhe de hotel, disponibilidade, criação/consulta/cancelamento de reserva, check-in/check-out, autenticação e autorização. |
@@ -36,27 +36,24 @@
 
 ### 1.1 O que existe hoje (as-built)
 
-O que a v0.2 chamava de "alvo" está entregue. Estado verificado na `main`:
+O v2 é o único contrato público. Estado verificado na `main`:
 
 | Capacidade | Estado | Onde |
 |---|---|---|
-| Autenticação JWT (RS256, `user`) | ✅ implementado | [AuthenticationEndpoint.java](../src/main/java/br/com/cvc/evaluation/endpoint/AuthenticationEndpoint.java) |
-| Usuários em banco (bcrypt) | ✅ V4 + seeder dev-only | [AppUser.java](../src/main/java/br/com/cvc/evaluation/identity/AppUser.java) · [UserSeeder.java](../src/main/java/br/com/cvc/evaluation/identity/UserSeeder.java) |
-| Busca de hotéis por cidade (broker) | ✅ endpoint legado | [BookingEndpoint.java](../src/main/java/br/com/cvc/evaluation/endpoint/BookingEndpoint.java) |
-| Detalhe de hotel com preço | ✅ endpoint legado | [HotelEndpoint.java](../src/main/java/br/com/cvc/evaluation/endpoint/HotelEndpoint.java) |
-| Disponibilidade por noite | ✅ | [AvailabilityResource.java](../src/main/java/br/com/cvc/evaluation/inventory/AvailabilityResource.java) |
-| Criar reserva idempotente | ✅ `POST /api/v1/bookings` | [BookingResource.java](../src/main/java/br/com/cvc/evaluation/booking/BookingResource.java) |
-| Consultar / cancelar | ✅ dono apenas, 404 para terceiros | [BookingQueryService.java](../src/main/java/br/com/cvc/evaluation/booking/BookingQueryService.java) |
-| Check-in / check-out / no-show | ✅ com regras de calendário | [BookingLifecycleService.java](../src/main/java/br/com/cvc/evaluation/booking/BookingLifecycleService.java) |
+| Agência (tenant) + API key (hash SHA-256) | ✅ `/v2/tenants`, `/v2/*` | [TenantEndpoint.java](../src/main/java/br/com/cvc/evaluation/agency/TenantEndpoint.java) · [TenantAuthFilter.java](../src/main/java/br/com/cvc/evaluation/web/TenantAuthFilter.java) |
+| Rate limit por agência (429 + `Retry-After`) | ✅ janela de 1 minuto | [TenantRateLimiter.java](../src/main/java/br/com/cvc/evaluation/web/TenantRateLimiter.java) |
+| Busca, cotação, hold/confirm (broker v2) | ✅ | [V2BookingEndpoint.java](../src/main/java/br/com/cvc/evaluation/endpoint/V2BookingEndpoint.java) · [BrokerV2Service.java](../src/main/java/br/com/cvc/evaluation/broker/BrokerV2Service.java) |
+| Reservas da agência (domínio do serviço) | ✅ `/v2/bookings` com filtros | [BookingRepository.java](../src/main/java/br/com/cvc/evaluation/booking/BookingRepository.java) |
+| Cancelamento com reembolso proporcional (CDC art. 49) | ✅ janela configurável (`booking.refund-window-days`) | [BookingCreationService.java](../src/main/java/br/com/cvc/evaluation/booking/BookingCreationService.java) |
+| Faturamento mensal por agência | ✅ `/v2/invoices`, leitura do `InvoiceService` | [InvoiceService.java](../src/main/java/br/com/cvc/evaluation/agency/InvoiceService.java) |
 | Inventário próprio (anti-overbooking) | ✅ `UPDATE` condicional por noite | [InventoryRepository.java](../src/main/java/br/com/cvc/evaluation/inventory/InventoryRepository.java) |
-| Erros RFC 7807 | ✅ todos os mappers | [ProblemDetail.java](../src/main/java/br/com/cvc/evaluation/exceptions/ProblemDetail.java) |
+| Reconciliação broker × espelho (noite e por agência) | ✅ job noturno, somente leitura | [StockReconciliationService.java](../src/main/java/br/com/cvc/evaluation/inventory/StockReconciliationService.java) · [TenantHoldReconciliationService.java](../src/main/java/br/com/cvc/evaluation/inventory/TenantHoldReconciliationService.java) |
+| Contrato-first | ✅ `/q/openapi` = `openapi/service-v2.yaml` (scan desabilitado) | [service-v2.yaml](../openapi/service-v2.yaml) |
+| Erros RFC 7807 | ✅ filtro de auth + mappers | [ProblemDetail.java](../src/main/java/br/com/cvc/evaluation/exceptions/ProblemDetail.java) |
 | Correlação por `traceId` | ✅ header + log + corpo de erro | [RequestIdFilter.java](../src/main/java/br/com/cvc/evaluation/web/RequestIdFilter.java) |
-| Contrato, health, métricas | ✅ `/q/openapi`, `/q/health`, `/q/metrics` | `quarkus-smallrye-openapi`, `-health`, `micrometer-prometheus` |
-| CI | ✅ 3 jobs + CodeQL + Dependabot | [.github/workflows/ci.yml](../.github/workflows/ci.yml) |
+| CI | ✅ Build/Testes/Sonar + CodeQL + Dependabot | [.github/workflows/ci.yml](../.github/workflows/ci.yml) |
 
-**Suíte:** 98 testes em 20 classes; gate de cobertura (`jacoco:check`, 80% por pacote) roda no `mvn verify`.
-
-**Desvio em relação ao plano da v0.2:** a busca continua em `GET /api/v1/booking/{cityCode}/...` em vez de virar `GET /api/v1/hotels?cityCode=...`. A renomeação era cosmética e nunca foi feita; está registrada como dívida em R11.
+**Suíte:** 153 testes; gate de cobertura (`jacoco:check`, BUNDLE 0.7) no `mvn verify`.
 
 ---
 
@@ -98,8 +95,8 @@ O que a v0.2 chamava de "alvo" está entregue. Estado verificado na `main`:
                     ┌──────────────────────────────────────────────────────────┐
    Cliente HTTP     │  App Quarkus (1 processo, porta 8080)                    │
    ou Agente IA ───▶│                                                          │
-   (JWT Bearer)     │  ┌──────────┐  ┌─────────┐  ┌───────────┐  ┌─────────┐  │
-                    │  │ identity │  │ catalog │  │ inventory │  │ booking │  │
+   (X-Api-Key)      │  ┌──────────┐  ┌─────────┐  ┌───────────┐  ┌─────────┐  │
+                    │  │  agency  │  │ catalog │  │ inventory │  │ booking │  │
                     │  └────┬─────┘  └────┬────┘  └─────┬─────┘  └────┬────┘  │
                     │       │             │             │             │       │
                     │       │        ┌────▼─────┐       │      ┌──────▼─────┐ │
@@ -107,7 +104,7 @@ O que a v0.2 chamava de "alvo" está entregue. Estado verificado na `main`:
                     │       │        │  (puro)  │       │      │   uso)     │ │
                     │       │        └──────────┘       │      └──────┬─────┘ │
                     │  ┌────▼──────────────┐  ┌────────▼─────────────▼─────┐ │
-                    │  │ PostgreSQL (V1–V4)│  │ web: RequestIdFilter (MDC) │ │
+                    │  │ PostgreSQL (V1–V9)│  │ web: RequestIdFilter (MDC) │ │
                     │  └───────────────────┘  └────────────────────────────┘ │
                     │  ┌───────────────────────────────────────────────────┐ │
                     │  │ infra: /q/openapi · /q/health · /q/metrics        │ │
@@ -171,20 +168,18 @@ Decisões embutidas: dinheiro em `numeric` + `BigDecimal` (nunca `double`); pre�
 
 O grafo é dados (`BookingStatus.allowedTransitions`), não `if`s espalhados. Transição fora dele → **409**. Estados finais não reabrem. `PENDING` fica reservado para quando houver pagamento.
 
-### 3.5 Superfície de API (implementada)
+### 3.5 Superfície de API (implementada — contrato v2)
 
-| Método | Caminho | Papel | Estado |
+| Método | Caminho | Auth | Estado |
 |---|---|---|---|
-| `POST` | `/auth` | público | ✅ 401 genérico |
-| `GET` | `/api/v1/booking/{cityCode}/{checkIn}/{checkOut}/{adults}/{children}` | `user` | ✅ contrato v1: slug da cidade, um item por hotel com as noites do melhor plano |
-| `GET` | `/api/v1/hotels/{id}?checkIn&checkOut&adults&children` | `user` | ✅ período obrigatório; cada regime cotado (disponível / indisponível); resposta declara `dataSource` |
-| `GET` | `/api/v1/hotels/{id}/availability?checkIn&checkOut` | `user` | ✅ por noite + mínimo |
-| `POST` | `/api/v1/bookings` + `Idempotency-Key` (`ratePlanId` obrigatório) | `user` | ✅ 201 / 200 no replay |
-| `GET` | `/api/v1/bookings/{id}` | `user` (dono) | ✅ 404 para terceiros |
-| `POST` | `/api/v1/bookings/{id}/cancel` | `user` (dono) | ✅ 409 se o estado não permitir |
-| `POST` | `/api/v1/bookings/{id}/check-in` | `user` (dono) | ✅ regra de data |
-| `POST` | `/api/v1/bookings/{id}/check-out` | `user` (dono) | ✅ exige `CHECKED_IN` |
-| `POST` | `/api/v1/bookings/{id}/no-show` | `user` (dono) | ✅ após a data, sem check-in |
+| `POST` | `/v2/tenants` | público (bootstrap) | ✅ cria agência, devolve a API key só nesta resposta |
+| `GET` | `/v2/search` | `X-Api-Key` | ✅ busca por cidade com preço do período |
+| `POST` | `/v2/quotes` | `X-Api-Key` | ✅ cotação com snapshot |
+| `POST` | `/v2/holds` | `X-Api-Key` | ✅ bloqueia allotment por noite (broker) |
+| `POST` | `/v2/holds/{holdId}/confirm` | `X-Api-Key` | ✅ converte em reserva firme |
+| `GET` | `/v2/bookings` | `X-Api-Key` | ✅ reservas do nosso domínio; filtros `checkIn`/`checkOut`/`status` |
+| `DELETE` | `/v2/bookings/{id}/cancel` | `X-Api-Key` | ✅ reembolso proporcional |
+| `GET` | `/v2/invoices` | `X-Api-Key` | ✅ faturas do tenant; filtro `month` |
 | `GET` | `/q/openapi`, `/q/health`, `/q/metrics` | ops | ✅ |
 
 Erros sempre `application/problem+json` com `type` estável por classe (`…/booking-period-invalid`, `…/invalid-booking-state`, `…/broker-unavailable`, `…/validation-failed`) e `traceId` como extensão. Datas em ISO-8601; entrada inválida → `400`, nunca `500`.
@@ -265,7 +260,7 @@ Erros sempre `application/problem+json` com `type` estável por classe (`…/boo
 | R8 | **Sem Docker, `mvn verify` falha com mensagem enganosa** | Média | Sem o daemon, os 18 `@QuarkusTest` não sobem (Dev Services) e o surefire reporta `Could not load class` no *discovery* — sintoma que parece defeito da ferramenta. Diagnosticar com `docker info`, não com a mensagem; CI cobre a suíte |
 | R9 | Atualização da BOM do Quarkus | Média | Extensão isolada quebra (caso `resteasy-problem`); tratar o PR do Dependabot manualmente |
 | R10 | Identidade só tem seeder (sem provisionamento) | Média | Só vira problema com multi-usuário; exige endpoint/admin + ADR |
-| R11 | Busca em `/api/v1/booking/{...}` (nome enganoso) | Baixa | Busca e detalhe já usam o contrato v1 (slug, período, noites). Resta o nome do caminho |
+| R11 | ~~Busca em `/api/v1/booking/{...}` (nome enganoso)~~ | Resolvido | O v1 foi descontinuado; a busca vive em `GET /v2/search`. |
 | R12 | Legado (`endpoint`/`service`) sobreposto aos módulos novos | Baixa | O cliente REST legado, o fixture `hotels.json` e os DTOs antigos **foram removidos** no MB3.2b. Sobra a nomenclatura (`service`/`endpoint`) para a busca e o detalhe, que já delegam ao `catalog` |
 | R13 | Build nativo (`-Dnative`) não exercitado | Baixa | Perfil existe no `pom`; testar quando houver alvo de entrega |
 | R14 | **Tarifa de atacado vs. balcão** | **Alta** | a taxa só é margem se a tarifa recebida do broker for **líquida de atacado**. Com preço de balcão, o nosso preço fica ~11,76% **acima** do mercado e nada falha: cotação válida, `dataSource` correto, sem erro. Detector: a validação da taxa (`tools/validar-taxa.sh`) — desvio **positivo** onde se esperava negativo (ver R9 no [broker](https://github.com/zekiefa/testecvc-broker-quarkus)) |
