@@ -71,7 +71,9 @@ public class WireMockExtensions implements QuarkusTestResourceLifecycleManager {
 
     @Override
     public void stop() {
-        if (null != wireMockServer) {
+        // Pode ser chamado duas vezes (reinício do Quarkus entre classes de teste):
+        // parar um server já parado lança IllegalStateException.
+        if (null != wireMockServer && wireMockServer.isRunning()) {
             wireMockServer.stop();
         }
     }

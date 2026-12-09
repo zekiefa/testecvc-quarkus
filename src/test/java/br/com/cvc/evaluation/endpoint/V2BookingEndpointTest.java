@@ -63,7 +63,7 @@ class V2BookingEndpointTest {
     @Test
     void confirmHoldShouldDelegate() {
         assertNotNull(endpoint.confirmHold(
-                        UUID.fromString("b6f5462e-ef49-4a23-863f-458125e8a53d")));
+                        UUID.fromString("b6f5462e-ef49-4a23-863f-458125e8a53d"), null));
     }
 
 
