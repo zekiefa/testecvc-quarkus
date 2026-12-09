@@ -74,9 +74,20 @@ public class BookingCreationService {
      */
     public CreationResult create(final CreateBookingRequest request, final String idempotencyKey,
                     final String subject, final java.util.UUID apiClientId) {
+        return this.create(request, idempotencyKey, subject, apiClientId, null);
+    }
+
+    /**
+     * Cria a reserva reusando um hold já criado no broker (fluxo hold → confirm do contrato v2).
+     *
+     * <p>Sem {@code existingHoldId}, o hold é criado aqui; com ele, o broker já alocou o
+     * estoque e este método só confirma e replica a reserva no domínio.</p>
+     */
+    public CreationResult create(final CreateBookingRequest request, final String idempotencyKey,
+                    final String subject, final java.util.UUID apiClientId, final java.util.UUID existingHoldId) {
         try {
             return QuarkusTransaction.requiringNew().call(() -> this.createOnce(request, idempotencyKey, subject,
-                            apiClientId));
+                            apiClientId, existingHoldId));
         } catch (final RuntimeException failure) {
             final var winner = QuarkusTransaction.requiringNew()
                             .call(() -> this.repository.findByIdempotencyKey(idempotencyKey));
@@ -89,7 +100,7 @@ public class BookingCreationService {
     }
 
     private CreationResult createOnce(final CreateBookingRequest request, final String idempotencyKey,
-                    final String subject, final java.util.UUID apiClientId) {
+                    final String subject, final java.util.UUID apiClientId, final java.util.UUID existingHoldId) {
         final var existing = this.repository.findByIdempotencyKey(idempotencyKey);
         if (existing.isPresent()) {
             return this.replay(existing.get(), subject);
@@ -101,10 +112,10 @@ public class BookingCreationService {
         final var priced = price(quotedNights, request);
 
         // Modo bedbank: bloqueia estoque no broker antes de criar a reserva.
-        UUID holdId = null;
+        UUID holdId = existingHoldId;
         // apiClientId (broker) e tenantId (nosso) são a mesma agência e o mesmo tipo (UUID).
         final UUID tenantId = apiClientId;
-        if (apiClientId != null) {
+        if (apiClientId != null && holdId == null) {
             final var hold = this.catalog.hold(apiClientId, request.hotelId(), request.roomId(),
                             request.ratePlanId(), request.checkIn(), request.checkOut(), 1);
             holdId = hold.holdId();

@@ -87,3 +87,9 @@ mp:
       username: usuario
       password: senha
 
+
+
+# Key do broker usada pelo BrokerV2Client no header X-Api-Key (hold/confirm).
+broker:
+  v2:
+    api-key: ${BROKER_V2_API_KEY:admin-key-dev}

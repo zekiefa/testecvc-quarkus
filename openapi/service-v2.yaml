@@ -109,12 +109,21 @@ paths:
     post:
       tags: [Buyer]
       operationId: v2ConfirmHold
-      summary: Converte um hold ativo em reserva firme
+      summary: Converte um hold ativo em reserva firme e replica no domínio do serviço
+      description: >
+        O corpo é o mesmo HoldRequest do POST /v2/holds. Com ele, o serviço
+        precifica, grava o Booking (holdId, tenant, comissão) e o devolve em
+        GET /v2/bookings. Sem corpo, apenas confirma no broker.
       parameters:
         - name: holdId
           in: path
           required: true
           schema: { type: string, format: uuid }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/HoldRequest' }
       responses:
         '200':
           description: Hold confirmado
@@ -363,6 +372,8 @@ components:
         checkIn: { type: string, format: date }
         checkOut: { type: string, format: date }
         allotmentPerNight: { type: integer, minimum: 1 }
+        adults: { type: integer, minimum: 1, description: "Usado na réplica da reserva; não vai ao broker." }
+        children: { type: integer, minimum: 0, description: "Usado na réplica da reserva; não vai ao broker." }
 
     HoldResponse:
       type: object

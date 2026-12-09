@@ -75,10 +75,30 @@ public class V2BookingEndpoint {
         return this.service.hold(request);
     }
 
+    /**
+     * Confirma o hold no broker e replica a reserva no nosso domínio.
+     *
+     * <p>O corpo é o mesmo {@link HoldRequest} do {@code POST /v2/holds}: precisa dos
+     * hóspedes e do hotel para precificar e gravar o {@code Booking}. Sem corpo, só
+     * confirma no broker (comportamento antigo, mantido por compatibilidade).</p>
+     */
     @POST
     @Path("/holds/{holdId}/confirm")
-    public V2HoldConfirmResponse confirmHold(@PathParam("holdId") final UUID holdId) {
-        return this.service.confirmHold(holdId);
+    public V2HoldConfirmResponse confirmHold(@PathParam("holdId") final UUID holdId,
+                    final HoldRequest request) {
+        if (request == null || request.hotelId() == null) {
+            this.service.confirmHold(holdId);
+            return new V2HoldConfirmResponse(holdId, "CONFIRMED");
+        }
+        final var tenant = this.tenantContext.require();
+        final var bookingRequest = new br.com.cvc.evaluation.booking.dto.CreateBookingRequest(
+                        request.hotelId().intValue(), (int) request.roomTypeId(),
+                        (int) request.ratePlanId(), request.checkIn(), request.checkOut(),
+                        request.adults() == null ? 1 : request.adults(),
+                        request.children() == null ? 0 : request.children());
+        this.bookingService.create(bookingRequest, "hold:" + holdId, tenant.id.toString(),
+                        tenant.id, holdId);
+        return new V2HoldConfirmResponse(holdId, "CONFIRMED");
     }
 
     /**

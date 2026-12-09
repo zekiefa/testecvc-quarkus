@@ -15,6 +15,7 @@ import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.QueryParam;
+import org.eclipse.microprofile.rest.client.annotation.ClientHeaderParam;
 import org.eclipse.microprofile.rest.client.inject.RegisterRestClient;
 
 /**
@@ -26,6 +27,7 @@ import org.eclipse.microprofile.rest.client.inject.RegisterRestClient;
  */
 @Path("/")
 @RegisterRestClient(configKey = "broker-v2")
+@ClientHeaderParam(name = "X-Api-Key", value = "${broker.v2.api-key}")
 public interface BrokerV2Client {
 
     /** Busca hotéis por cidade com preço do período (contrato v2). */

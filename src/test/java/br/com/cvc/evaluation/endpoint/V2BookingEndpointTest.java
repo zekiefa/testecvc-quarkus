@@ -42,6 +42,9 @@ class V2BookingEndpointTest {
     @Inject
     br.com.cvc.evaluation.booking.BookingRepository bookingRepository;
 
+    @Inject
+    br.com.cvc.evaluation.web.TenantContext tenantContext;
+
     @Test
     void searchShouldDelegate() {
         assertAll("search",
@@ -63,7 +66,22 @@ class V2BookingEndpointTest {
     @Test
     void confirmHoldShouldDelegate() {
         assertNotNull(endpoint.confirmHold(
-                        UUID.fromString("b6f5462e-ef49-4a23-863f-458125e8a53d")));
+                        UUID.fromString("b6f5462e-ef49-4a23-863f-458125e8a53d"), null));
+    }
+
+    @Test
+    void confirmHoldShouldReplicateTheBookingInOurDomain() {
+        final var tenant = tenantService.createTenant("Replica " + UUID.randomUUID(),
+                        "chave-replica-" + UUID.randomUUID(), "read,write", 60, 0L, 30);
+        tenantContext.set(tenant);
+        final var holdId = UUID.randomUUID();
+        final var request = new br.com.cvc.evaluation.broker.dto.HoldRequest(
+                        tenant.id, 1L, 1L, CHECK_IN, CHECK_OUT, 1, 1L, 1, 0);
+
+        assertNotNull(endpoint.confirmHold(holdId, request));
+        final var bookings = bookingRepository.findByTenant(tenant.id, CHECK_IN, CHECK_OUT, null);
+        assertEquals(1, bookings.size(), "a reserva deve existir no domínio do serviço");
+        assertEquals("hold:" + holdId, bookings.get(0).idempotencyKey);
     }
 
 
