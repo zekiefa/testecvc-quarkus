@@ -22,16 +22,50 @@
 
 ## Como rodar
 
+Pré-requisitos: **Java 25**, **Docker** (Postgres), Maven 3.10. O broker precisa estar no ar
+([testecvc-broker-quarkus](https://github.com/zekiefa/testecvc-broker-quarkus)).
+
 ```shell
 # 1. Chaves JWT (segredos não ficam no repositório)
 ./generate_jwtkeys.sh
 
-# 2. Subir em modo dev (o Postgres sobe via Dev Services)
-mvn quarkus:dev -DdebugHost=0.0.0.0
+# 2. Postgres (produção local — Dev Services também funciona em dev/test)
+docker run -d --name pg-api \
+  -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=api \
+  -p 5434:5432 postgres:16-alpine
+
+# 3. Build do jar
+mvn clean package -DskipTests
+
+# 4. Subir na 8080, apontando para o broker
+QUARKUS_DATASOURCE_JDBC_URL=jdbc:postgresql://localhost:5434/api \
+QUARKUS_DATASOURCE_USERNAME=postgres \
+QUARKUS_DATASOURCE_PASSWORD=postgres \
+BROKER_V1_URL=http://localhost:8081 \
+BROKER_V2_URL=http://localhost:8081 \
+java -jar target/quarkus-app/quarkus-run.jar
 ```
 
-Alternativa: `mvn clean install` para o jar, ou `mvn install -Dnative` para executável nativo.
-Para usar outro diretório de chaves: `JWT_SIGN_KEY_LOCATION` e `JWT_VERIFY_KEY_LOCATION`.
+Em desenvolvimento, `mvn quarkus:dev` sobe o Postgres via Dev Services (Docker).
+
+**Health:** `curl localhost:8080/q/health` → `200`  
+**Contrato:** `curl localhost:8080/q/openapi` (serve `openapi/service-v2.yaml`)
+
+### Variáveis de ambiente
+
+| Variável | Padrão | Uso |
+|---|---|---|
+| `QUARKUS_DATASOURCE_JDBC_URL` | Dev Services | Postgres |
+| `QUARKUS_DATASOURCE_USERNAME` / `_PASSWORD` | `postgres` | credenciais |
+| `BROKER_V1_URL` | `http://localhost:8081` | catálogo e cotação |
+| `BROKER_V2_URL` | `http://localhost:8081` | hold/confirm |
+| `BROKER_V2_API_KEY` | `admin-key-dev` | `X-Api-Key` no broker |
+| `QUARKUS_HTTP_PORT` | `8080` | porta |
+
+### Testes
+
+`mvn verify` — exige **Docker** e as portas **8080** e **8081** livres (o teste sobe WireMock
+em porta fixa). Serviços em background conflitam e o build falha com `Failed to bind`.
 
 ## Autenticação
 

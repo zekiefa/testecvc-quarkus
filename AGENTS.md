@@ -1,128 +1,96 @@
-# Agent Instructions
+# AGENTS.md — Reservations API (testecvc-quarkus)
 
-This project uses **bd** (beads) for issue tracking. Run `bd prime` for full workflow context.
+## What this project is
 
-> **Architecture in one line:** Issues live in a local Dolt database
-> (`.beads/dolt/`); cross-machine sync uses `bd dolt push/pull` (a
-> git-compatible protocol), stored under `refs/dolt/data` on your git
-> remote — separate from `refs/heads/*` where your code lives.
-> `.beads/issues.jsonl` is a passive export, not the wire protocol.
->
-> See [sync-concepts](https://github.com/gastownhall/beads/blob/main/docs/core-concepts/sync-concepts.md)
-> for the one-screen overview and anti-patterns (don't treat JSONL as the
-> source of truth; don't `bd import` during normal operation; don't
-> reach for third-party Dolt hosting before trying the default).
+A **Quarkus** REST API that sells and manages hotel reservations in a **B2B bedbank** model
+(ADR-005): agencies allocate inventory via hold/confirm, the service persists the booking in its
+own domain (price, 11.76% commission, status) and bills monthly.
 
-## Quick Reference
+Two contracts: **v2** (public, `X-Api-Key`, served from `openapi/service-v2.yaml`) and
+**v1** (discontinued, removed from the code). The broker is a separate repository
+(`testecvc-broker-quarkus`), on port 8081.
 
-```bash
-bd ready              # Find available work
-bd show <id>          # View issue details
-bd update <id> --claim  # Claim work atomically
-bd close <id>         # Complete work
-bd dolt push          # Push beads data to remote
-```
+## Stack
 
-## Non-Interactive Shell Commands
+Java 25 · Quarkus 4.0.1 · Maven 3.10 · PostgreSQL 16 · Flyway · Panache · Jackson 3.
 
-**ALWAYS use non-interactive flags** with file operations to avoid hanging on confirmation prompts.
-
-Shell commands like `cp`, `mv`, and `rm` may be aliased to include `-i` (interactive) mode on some systems, causing the agent to hang indefinitely waiting for y/n input.
-
-**Use these forms instead:**
-```bash
-# Force overwrite without prompting
-cp -f source dest           # NOT: cp source dest
-mv -f source dest           # NOT: mv source dest
-rm -f file                  # NOT: rm file
-
-# For recursive operations
-rm -rf directory            # NOT: rm -r directory
-cp -rf source dest          # NOT: cp -r source dest
-```
-
-**Other commands that may prompt:**
-- `scp` - use `-o BatchMode=yes` for non-interactive
-- `ssh` - use `-o BatchMode=yes` to fail instead of prompting
-- `apt-get` - use `-y` flag
-- `brew` - use `HOMEBREW_NO_AUTO_UPDATE=1` env var
-
-<!-- BEGIN BEADS INTEGRATION v:1 profile:minimal hash:46cd31e7 -->
-## Beads Issue Tracker
-
-This project uses **bd (beads)** for issue tracking. Run `bd prime` to see full workflow context and commands.
-
-### Quick Reference
+## Commands
 
 ```bash
-bd ready              # Find available work
-bd show <id>          # View issue details
-bd update <id> --claim  # Claim work
-bd close <id>         # Complete work
+# Build (no tests)
+mvn clean package -DskipTests
+
+# Tests + coverage (requires Docker and ports 8080/8081 FREE)
+mvn verify
+
+# Single test
+mvn test -Dtest=ClassName
+
+# Dev (Postgres via Dev Services)
+mvn quarkus:dev -DdebugHost=0.0.0.0
 ```
 
-### Rules
+> **Free the ports before `mvn verify`.** `WireMockExtensions` starts WireMock on a fixed port;
+> with the API/broker running in the background the build fails with `Failed to bind to 0.0.0.0:8080`.
 
-- Use `bd` for ALL task tracking — do NOT use TodoWrite, TaskCreate, or markdown TODO lists
-- Run `bd prime` for detailed command reference and session close protocol
-- Use `bd remember` for persistent knowledge — do NOT use MEMORY.md files
+If the JDK is not the environment's 25: `JAVA_HOME=.../jdk25 PATH=$JAVA_HOME/bin:$PATH mvn ...`
+(this checkout uses local `.tools/jdk25` and `.m2repo`).
 
-**Architecture in one line:** issues live in a local Dolt DB; sync uses `refs/dolt/data` on your git remote; `.beads/issues.jsonl` is a passive export. See https://github.com/gastownhall/beads/blob/main/docs/core-concepts/sync-concepts.md for details and anti-patterns.
+## Conventions
 
-## Agent Context Profiles
+- **Contract-first:** `/q/openapi` serves `openapi/service-v2.yaml` (scanning disabled). When you
+  change an endpoint, schema or status, **update the YAML** — `OpenApiContractTest` fails if a route disappears.
+- **Constructor, not field `@Inject`** (Sonar: field injection). Dependencies come in through the constructor.
+- **Errors are always `application/problem+json`** (RFC 7807) with `type`, `status`, `detail` and `traceId`.
+  Never return a raw 500.
+- **Multi-tenant via `X-Api-Key`**: `TenantAuthFilter` populates `TenantContext`; the resource reads
+  from there, never from a query param. One client never sees another client's data (404, not 403).
+- **Idempotency:** same owner's key → replay; another owner's key → 409.
+- **Jackson 3** rejects `null` for a primitive — an incomplete payload fails instead of becoming `0`.
+- Booking states are a graph (`BookingStatus.allowedTransitions`), not `if`s. Invalid transition → 409.
 
-The managed Beads block is task-tracking guidance, not permission to override repository, user, or orchestrator instructions.
+## Structure
 
-- **Conservative (default)**: Use `bd` for task tracking. Do not run git commits, git pushes, or Dolt remote sync unless explicitly asked. At handoff, report changed files, validation, and suggested next commands.
-- **Minimal**: Keep tool instruction files as pointers to `bd prime`; use the same conservative git policy unless active instructions say otherwise.
-- **Team-maintainer**: Only when the repository explicitly opts in, agents may close beads, run quality gates, commit, and push as part of session close. A current "do not commit" or "do not push" instruction still wins.
-
-## Session Completion
-
-This protocol applies when ending a Beads implementation workflow. It is subordinate to explicit user, repository, and orchestrator instructions.
-
-1. **File issues for remaining work** - Create beads for anything that needs follow-up
-2. **Run quality gates** (if code changed) - Tests, linters, builds
-3. **Update issue status** - Close finished work, update in-progress items
-4. **Handle git/sync by active profile**:
-   ```bash
-   # Conservative/minimal/default: report status and proposed commands; wait for approval.
-   git status
-
-   # Team-maintainer opt-in only, unless current instructions forbid it:
-   git pull --rebase
-   bd dolt push
-   git push
-   git status
-   ```
-5. **Hand off** - Summarize changes, validation, issue status, and any blocked sync/commit/push step
-
-**Critical rules:**
-- Explicit user or orchestrator instructions override this Beads block.
-- Do not commit or push without clear authority from the active profile or the current user request.
-- If a required sync or push is blocked, stop and report the exact command and error.
-<!-- END BEADS INTEGRATION -->
-
-<!-- BEGIN BEADS CODEX SETUP: generated by bd setup codex -->
-## Beads Issue Tracker
-
-Use Beads (`bd`) for durable task tracking in repositories that include it. Use the `beads` skill at `.agents/skills/beads/SKILL.md` (project install) or `~/.agents/skills/beads/SKILL.md` (global install) for Beads workflow guidance, then use the `bd` CLI for issue operations.
-
-### Quick Reference
-
-```bash
-bd ready                # Find available work
-bd show <id>            # View issue details
-bd update <id> --claim  # Claim work
-bd close <id>           # Complete work
-bd prime                # Refresh Beads context
+```
+src/main/java/br/com/cvc/evaluation/
+  agency/      tenant, API key, invoices
+  booking/     booking, repository, creation (price + commission), cancellation
+  broker/      broker v1/v2 client and failure translation
+  catalog/     catalog, quoting, freshness
+  inventory/   own inventory and reconciliation
+  endpoint/    REST resources (v2)
+  web/         filters (API key, rate limit, traceId), context
+openapi/service-v2.yaml   public contract
 ```
 
-### Rules
+## Quality
 
-- Use `bd` for all task tracking; do not create markdown TODO lists.
-- Run `bd prime` when Beads context is missing or stale. Codex 0.129.0+ can load Beads context automatically through native hooks; use `/hooks` to inspect or toggle them.
-- Keep persistent project memory in Beads via `bd remember`; do not create ad hoc memory files.
+- `jacoco:check` runs in `mvn verify` (BUNDLE 0.7). A PR is only "ready" with green checks.
+- When you change covered logic, run mutation testing if configured (`-Pmutation`).
+- PR: build + tests + Sonar + CodeQL green before calling it ready.
 
-**Architecture in one line:** issues live in a local Dolt DB; sync uses `refs/dolt/data` on your git remote; `.beads/issues.jsonl` is a passive export. See https://github.com/gastownhall/beads/blob/main/docs/core-concepts/sync-concepts.md for details and anti-patterns.
-<!-- END BEADS CODEX SETUP -->
+## General Rules
+
+### Commit conventions
+
+`type: imperative sentence` (e.g. `fix: confirm hold and persist the booking`).
+The body explains the **why** and the observable effect.
+
+### Context7 MCP
+
+Always use Context7 MCP when I need library/API documentation, code generation, setup or
+configuration steps without me having to explicitly ask.
+
+---
+
+## Skills in this repository
+
+Process knowledge lives in skills, not in this file:
+
+| Skill | When to load |
+|---|---|
+| `.agents/skills/issue-tracker` | before deciding whether something becomes a task, who may close it, and how a session ends |
+| `.agents/skills/beads-task-system` | for the `bd` commands (`prime`, `ready`, `create`, `claim`, `close`, dependencies) |
+
+Rule of thumb: **policy** → `issue-tracker`; **command** → `beads-task-system`.
+This `AGENTS.md` covers what belongs to the project (build, tests, code conventions).
